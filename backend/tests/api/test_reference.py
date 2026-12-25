@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 from rest_framework.test import APIClient
 
 
@@ -14,3 +17,11 @@ def test_the_reference_page_opens(api_client: APIClient) -> None:
 
     assert response.status_code == 200
     assert response["Content-Type"].startswith("text/html")
+
+
+def test_the_frontend_has_the_current_reference(api_client: APIClient) -> None:
+    """If this fails, follow "API types" in docs/frontend.md."""
+    schema = api_client.get("/api/schema", headers={"Accept": "application/json"})
+    copy = Path(__file__).parents[3] / "frontend/src/api/openapi.json"
+
+    assert json.loads(copy.read_text()) == json.loads(schema.content)

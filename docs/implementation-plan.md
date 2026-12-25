@@ -13,7 +13,7 @@ The order of work, and what "finished" means for each phase. This is a working p
 | 4. Weather | Forecast for any checkpoint and hour | `feature/weather-data` | Done |
 | 5. Trip API | One request returns a complete plan | `feature/trip-api` | Done |
 | 6. Staging | Both apps running online | `chore/deployment` | Done |
-| 7. Planner interface | Plan and compare routes on a map | `feature/planner-ui` | Not started |
+| 7. Planner interface | Plan and compare routes on a map | `feature/planner-ui` | Done |
 | 8. Heatmap | Weather along the corridor for 48 hours | `feature/weather-heatmap` | Not started |
 | 9. First release | All requirements live on `main` | Fixes go on each area's branch | Not started |
 | 10. 3D view | Terrain, moving weather and truck | `feature/3d-view` | Not started |
@@ -94,7 +94,7 @@ A phase starts only when the previous one is merged and the next is agreed.
 
 ## Phase 7: Planner interface
 
-Reviewed in two parts.
+Planned as two reviews, delivered as one because the parts were easier to judge together.
 
 **Part A**
 1. Visual style: colours, type, spacing and the risk scale.
