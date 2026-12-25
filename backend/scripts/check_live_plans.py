@@ -26,7 +26,7 @@ TRIPS = [
 
 def main(address: str) -> None:
     problems = 0
-    with httpx.Client(base_url=address, timeout=60) as http:
+    with httpx.Client(base_url=address, timeout=120) as http:
         for start, end in TRIPS:
             origin, destination = (_find(http, text) for text in (start, end))
             leaving = datetime.now(ZoneInfo(origin["time_zone"])) + timedelta(hours=6)

@@ -13,6 +13,18 @@ Entry format, one per reviewed piece of work:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-26 00:42: Staging configuration
+
+- **Done:** Described both apps for Render in one file. Measured the API at three hosting sizes.
+- **Why:** Hosting problems should appear before the interface is built on top.
+- **Changed:** The frontend moves from Vercel to Render, so there is one account and one configuration. Staging uses the free plan to avoid cost, although a new trip took 28 s with a tenth of a processor. Production needs a paid instance.
+- **Checked:**
+  - The file is valid against Render's published schema.
+  - Locally, a production build of the page reached the image from another address, and other sites were refused.
+  - A visitor who fakes an address is still limited, and a second visitor is not affected.
+  - GitHub's automated checks pass on `dev`.
+- **Open:** Nothing is online yet. Speed, the weather limit and the visitor's address have to be checked on the server.
+
 ## 2026-12-26 00:05: Trip API
 
 - **Done:** One request now returns a complete plan: three ranked routes with weather at each checkpoint, a recommendation, 49 hours of heatmap and the legend. Added place search with time zones, input checks, one error format, request limits, route caching and a generated API reference.
