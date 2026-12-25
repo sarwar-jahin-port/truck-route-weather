@@ -9,7 +9,7 @@ The order of work, and what "finished" means for each phase. This is a working p
 | 0. Design | Agreed documents | `chore/design-docs` | Done |
 | 1. Foundation | Empty backend and frontend that run and are checked automatically | `chore/foundation` | Done |
 | 2. Routes | Three distinct routes with checkpoints and ETAs | `feature/route-planning` | Done |
-| 3. Risk | Risk levels and route ranking | `feature/risk-engine` | Not started |
+| 3. Risk | Risk levels and route ranking | `feature/risk-engine` | Done |
 | 4. Weather | Forecast for any checkpoint and hour | `feature/weather-data` | Not started |
 | 5. Trip API | One request returns a complete plan | `feature/trip-api` | Not started |
 | 6. Staging | Both apps running online | `chore/deployment` | Not started |
@@ -67,7 +67,7 @@ A phase starts only when the previous one is merged and the next is agreed.
 ## Phase 4: Weather
 
 1. Open-Meteo client that checks the units it receives.
-2. Correct hour selection for rain, snow and wind.
+2. Correct hour selection for rain, snow and wind. Round `rain + showers`, so that a sum such as 0.01 + 0.09 is exactly 0.10.
 3. Shared grid cells and caching.
 4. Behaviour for gaps, timeouts and rate limits.
 
