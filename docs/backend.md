@@ -67,7 +67,9 @@ OSRM does not consider either of these, so every route is checked, and the searc
 
 An arrival exactly on the hour uses that hour's value. Scoring uses sustained wind. Gusts are shown for information, and direction only drives the wind animation.
 
-Points are grouped into grid cells of about 0.1 degrees, so overlapping routes share data. Above 400 cells the grid becomes coarser, and the response reports the size used.
+Points are grouped into grid cells of about 0.1 degrees, so overlapping routes share data. Above 400 cells the grid becomes coarser, and the response reports the size used. In practice this affects only very long trips with close checkpoints: Los Angeles - New York every 10 miles uses cells of 0.4 degrees, about 28 miles.
+
+Each forecast covers 14 days: a departure up to 7 days ahead, plus up to 7 days of driving. A value that is missing or impossible becomes a gap, which leads to Unknown. A changed unit, or hours out of order, is an error.
 
 ## Ranking
 
@@ -137,11 +139,14 @@ The heatmap uses the same hour selection and risk code as the checkpoints, so th
 | Data | Kept for |
 | --- | --- |
 | Places and routes | 24 hours |
-| Weather by grid cell | 1 hour; usable for up to 6 hours if the provider fails, and marked stale |
+| Weather by grid cell | 1 hour; usable for up to 6 hours if the provider fails, and marked stale. At most 2,000 cells, oldest dropped first |
+
+If only part of a weather fetch fails, the part that arrived is kept, so a retry asks only for the rest. The same trip planned twice at the same moment is fetched once.
 
 ## Calling providers
 
 - Every call has a timeout. Temporary failures are retried once.
 - Independent calls run at the same time, within each provider's limits. OSRM's public server allows one request a second.
-- After a 429, weather calls pause until the limit resets. Cached data is used meanwhile.
+- Weather is fetched 100 cells at a time, with up to 4 calls at once.
+- After a 429, weather calls pause until the reset time the provider gives, or for a minute if it gives none. Cached data is used meanwhile.
 - Each request has an ID that appears in its logs and error response.
