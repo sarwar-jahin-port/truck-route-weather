@@ -28,7 +28,10 @@ EXPECTED_UNITS = {
 }
 
 DEFAULT_PAUSE_SECONDS = 60.0
-MAX_PAUSE_SECONDS = 3600.0
+
+# A daily limit can take hours to reset. It applies to the server's address, and a host can use
+# several, so it is worth trying again sooner.
+MAX_PAUSE_SECONDS = 300.0
 
 
 class OpenMeteoClient:

@@ -54,7 +54,8 @@ The terms also require the app to identify itself and credit OpenStreetMap.
 - After roughly 770 locations in quick succession, a request was refused with HTTP 429. The [free limit](https://open-meteo.com/en/terms) is 600 calls a minute, and the response headers confirm that each location counts as one call. They also give the time the limit resets.
 - 14 days is the longest forecast that costs one call per location. All fields had values for the whole period in 10 places on four continents.
 - More than about 5 calls at the same moment are also refused, with "Too many concurrent requests". Of 6 at once, one was refused and the others took up to 7 s; 4 at once took 1 s each.
-- Open-Meteo warns that shared hosting providers may be limited sooner.
+- Open-Meteo warns that shared hosting providers may be limited sooner, and this happened on the staging server. After several quiet minutes the first trip was refused with a wait of an hour or more, while the full allowance was available from another connection. Render's [outbound addresses are shared](https://render.com/docs/outbound-ip-addresses) by all its customers in a region, and the free service allows [10,000 calls a day](https://open-meteo.com/en/pricing) for each address.
+- The cheapest paid plan costs $29 a month, has no limit a minute, hour or day, and is not tied to an address.
 - With `precipitation_unit=inch`, snowfall is returned in inches, not centimetres.
 - Rain, showers and snow are totals for the [preceding hour](https://open-meteo.com/en/docs). Wind is an instant value.
 - The free service is for non-commercial use. Commercial use needs a paid plan.

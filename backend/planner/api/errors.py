@@ -20,9 +20,7 @@ from planner.services.route_options import NotEnoughRoutes
 
 logger = logging.getLogger(__name__)
 
-# Checked in order, so a more specific error comes before a general one.
 _OUTSIDE_FAILURES: tuple[tuple[type[Exception], str, str], ...] = (
-    (WeatherRateLimited, "weather_rate_limited", "Weather data is busy. Try again in a minute."),
     (WeatherUnavailable, "weather_unavailable", "The weather service is not answering."),
     (RoutingUnavailable, "routing_unavailable", "The routing service is not answering."),
     (PlacesUnavailable, "places_unavailable", "The place search is not answering."),
@@ -40,12 +38,16 @@ def handle_error(error: Exception, context: dict[str, Any]) -> Response | None:
     if isinstance(error, exceptions.Throttled):
         body = _body("too_many_requests", "Too many requests. Wait a moment.", retryable=True)
         return Response(body, status=429, headers=_retry_after(getattr(error, "wait", None)))
+    # Before the general weather error, because it is a kind of it.
+    if isinstance(error, WeatherRateLimited):
+        logger.warning("weather_rate_limited: %s", error)
+        wait = error.retry_after_seconds
+        body = _body("weather_rate_limited", _busy_message(wait), retryable=True)
+        return Response(body, status=503, headers=_retry_after(wait))
     for kind, code, message in _OUTSIDE_FAILURES:
         if isinstance(error, kind):
             logger.warning("%s: %s", code, error)
-            wait = getattr(error, "retry_after_seconds", None)
-            body = _body(code, message, retryable=True)
-            return Response(body, status=503, headers=_retry_after(wait))
+            return Response(_body(code, message, retryable=True), status=503)
     if isinstance(error, exceptions.APIException):
         code = "invalid_input" if error.status_code == 400 else str(error.default_code)
         return Response(_body(code, str(error.detail)), status=error.status_code)
@@ -59,6 +61,17 @@ def not_found(request: HttpRequest, exception: Exception) -> JsonResponse:
 def server_error(request: HttpRequest) -> JsonResponse:
     message = "Something went wrong on our side."
     return JsonResponse(_body("internal_error", message, retryable=True), status=500)
+
+
+def _busy_message(wait_seconds: float) -> str:
+    if wait_seconds <= 60:
+        return "Weather data is busy. Try again in a minute."
+    # A longer wait means an hourly or daily limit, which may last beyond the next attempt.
+    minutes = math.ceil(wait_seconds / 60)
+    return (
+        "The weather service has reached its limit. "
+        f"Try again in {minutes} minutes, though it may take longer."
+    )
 
 
 def _body(code: str, message: str, *, retryable: bool = False) -> dict[str, Any]:

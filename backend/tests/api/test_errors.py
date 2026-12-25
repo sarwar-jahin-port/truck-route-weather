@@ -119,12 +119,24 @@ def test_weather_unavailable(api_client: APIClient, trip: Any, weather: FakeWeat
     check(post(api_client, trip), 503, "weather_unavailable", retryable=True)
 
 
-def test_weather_rate_limited(api_client: APIClient, trip: Any, weather: FakeWeather) -> None:
-    weather.error = WeatherRateLimited(41.2)
+@pytest.mark.parametrize(
+    ("wait", "header", "advice"),
+    [
+        (41.2, "42", "in a minute"),
+        (60, "60", "in a minute"),
+        (61, "61", "in 2 minutes"),
+        (300, "300", "in 5 minutes, though it may take longer"),
+    ],
+)
+def test_weather_rate_limited(
+    api_client: APIClient, trip: Any, weather: FakeWeather, wait: float, header: str, advice: str
+) -> None:
+    weather.error = WeatherRateLimited(wait)
     response = post(api_client, trip)
 
     check(response, 503, "weather_rate_limited", retryable=True)
-    assert response["Retry-After"] == "42"
+    assert response["Retry-After"] == header
+    assert advice in response.json()["message"]
 
 
 def test_too_many_requests(api_client: APIClient) -> None:
