@@ -63,7 +63,8 @@ test('the slider changes the map and the time without asking the API', async ({ 
 test('play moves through the hours until it is paused', async ({ page }) => {
   await openTrip(page)
   await page.getByRole('button', { name: 'Play' }).click()
-  await expect(page.getByText('3 h after departure')).toBeVisible()
+  // Each hour shows only briefly, so wait for an hour that has been reached, not for one label.
+  await expect.poll(async () => Number(await slider(page).inputValue())).toBeGreaterThanOrEqual(3)
   await page.getByRole('button', { name: 'Pause' }).click()
   const hour = await slider(page).inputValue()
   await page.waitForTimeout(1000)
