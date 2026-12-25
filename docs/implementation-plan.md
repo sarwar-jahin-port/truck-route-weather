@@ -6,8 +6,8 @@ The order of work, and what "finished" means for each phase. This is a working p
 
 | Phase | Result | Branch | Status |
 | --- | --- | --- | --- |
-| 0. Design | Agreed documents | `chore/design-docs` | In progress |
-| 1. Foundation | Empty backend and frontend that run and are checked automatically | `chore/foundation` | Not started |
+| 0. Design | Agreed documents | `chore/design-docs` | Done |
+| 1. Foundation | Empty backend and frontend that run and are checked automatically | `chore/foundation` | Done |
 | 2. Routes | Three distinct routes with checkpoints and ETAs | `feature/route-planning` | Not started |
 | 3. Risk | Risk levels and route ranking | `feature/risk-engine` | Not started |
 | 4. Weather | Forecast for any checkpoint and hour | `feature/weather-data` | Not started |
@@ -38,7 +38,7 @@ A phase starts only when the previous one is merged and the next is agreed.
 2. React and TypeScript project that shows the API's status.
 3. Formatting, linting, type checks and one real test on each side.
 4. Dockerfile for the API.
-5. GitHub Actions running every check on each pull request.
+5. GitHub Actions running every check on each push.
 
 **Finished when:** both apps start using the documented commands, and all checks pass locally and on GitHub.
 
@@ -123,7 +123,7 @@ Reviewed in two parts.
 1. Check R1 to R7 on staging, one by one.
 2. Test with each provider unavailable.
 3. Accessibility check.
-4. README with setup instructions.
+4. Update the README with the live link.
 5. Merge `dev` into `main`, tag `v1.0.0` and check production.
 
 **Finished when:** every requirement works in production.

@@ -20,7 +20,7 @@
 
 ## Automated checks
 
-Each pull request runs Ruff, mypy, pytest, ESLint, TypeScript, Vitest and a production build. Automated tests never call live services. A separate script, run by hand, checks the real ones.
+Each push runs Ruff, mypy, pytest, ESLint, Prettier, TypeScript, Vitest and a production build, and starts the API's Docker image. Automated tests never call live services. A separate script, run by hand, checks the real ones.
 
 ## Measured results
 
