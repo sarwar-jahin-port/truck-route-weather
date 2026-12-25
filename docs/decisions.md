@@ -1,6 +1,6 @@
 # Design decisions
 
-Choices where the product rules leave room for interpretation, or where the obvious approach is wrong. All were made on 2026-12-25, before implementation; an entry is updated if building it proves it wrong.
+Choices where the product rules leave room for interpretation, or where the obvious approach is wrong. Made before implementation; an entry is updated if building it proves it wrong.
 
 ## 1. Routes with No Travel miles always rank last
 
@@ -45,3 +45,15 @@ Starting at the current time would be useless for a trip that leaves in three da
 ## 11. No application database
 
 There are no accounts or saved trips, so a database would add setup and failure points without helping the user.
+
+## 12. 3D shows data, and never blocks the answer
+
+Terrain, weather and the truck all represent the trip. The 3D view loads after the 2D map and can be turned off, because drivers may use older phones.
+
+## 13. No saved or sample results
+
+A safety tool must not present invented or outdated conditions as real. When a provider fails, the app shows the last real result with its age, or an error.
+
+## 14. One API process with an in-memory cache
+
+It is enough for the expected traffic and has nothing extra to run. The cost is that a restart empties the cache. Move to Redis when a second process is needed.

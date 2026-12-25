@@ -45,7 +45,19 @@ OSRM, asked for three alternatives:
 | Heatmap plugins (`leaflet.heat`, MapLibre heatmap layer) | Show how dense points are, so colour changes with spacing and zoom |
 | **Interpolated canvas over MapLibre** (chosen) | Colour always represents a weather value |
 
+## 3D map
+
+| Need | Choice | Tested |
+| --- | --- | --- |
+| Base map | OpenFreeMap | Style loads with no key; other sites may use it |
+| Terrain | Public elevation tiles on AWS (Terrarium format) | Tile loads with no key; other sites may use it |
+| Rain, snow, wind and truck | Three.js inside the MapLibre scene | [Documented by MapLibre](https://www.maplibre.org/maplibre-gl-js/docs/examples/add-3d-tiles-3d-objects-and-models-using-threejs/); speed not tested yet |
+| Wind direction | Open-Meteo `wind_direction_10m` | Returned with the forecast |
+
 ## Ideas not taken forward
+
+- **Decorative 3D, such as a spinning globe or landing page:** delays the answer and shows no trip data.
+- **Redis, job queues or microservices:** one API instance answering short requests does not need them.
 
 - **Chat assistant:** the rules are exact, so a direct answer is clearer.
 - **Our own routing engine:** too much work for no user benefit here.

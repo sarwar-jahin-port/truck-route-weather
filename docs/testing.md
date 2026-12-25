@@ -6,7 +6,7 @@
 | Provider | Unit conversion, gaps, timeouts, 429, using recorded responses | pytest |
 | API | Validation, response shape, error codes | pytest |
 | Frontend | Slider logic, heatmap blending, states | Vitest |
-| Browser | Plan a trip; move the slider with zero requests | Playwright |
+| Browser | Plan a trip; move the slider with zero requests to the API; switch between 2D and 3D | Playwright |
 
 ## Cases that must exist
 
@@ -16,6 +16,7 @@
 - **Ranking:** each criterion deciding on its own; No Travel routes last; Unknown handling; no safe route
 - **Time:** arrival on the hour and half hour; crossing time zones; daylight-saving changes
 - **Weather units:** the test fails if the provider's reported units change
+- **Structure:** the test fails if domain code imports Django or a provider
 
 ## Automated checks
 

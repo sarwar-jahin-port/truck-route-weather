@@ -1,12 +1,12 @@
 # Frontend
 
-React, TypeScript (strict), Vite and MapLibre GL.
+React, TypeScript (strict), Vite, MapLibre GL and Three.js.
 
 ## Screen
 
 The map fills the screen. A panel holds the form, the recommendation and three route cards, in that order. The forecast slider sits along the bottom. On a phone the panel becomes a bottom sheet.
 
-The app opens with an example trip already shown.
+The app opens with a real trip, planned live, so there is a result before anything is typed.
 
 ## Main flow
 
@@ -25,7 +25,6 @@ The app opens with an example trip already shown.
 | Invalid input | Message beside the field |
 | Provider failure | Plain explanation and a retry button; the previous result stays |
 | Stale weather | Banner with the data's age |
-| Saved example | Labelled "Saved example, not live" |
 | All routes No Travel | Prominent warning; no route marked as recommended |
 | Unknown weather | Shown as Unknown, never as Low |
 
@@ -45,6 +44,23 @@ API types are generated from the backend's OpenAPI schema. There is no risk logi
 4. Draw at most once per display frame, using `requestAnimationFrame`.
 
 Weather is known only along the routes, so the fade shows where the data ends. Users can switch between overall risk, wind, rain and snow. The slider starts at departure and always shows the date and time; a truck marker shows the position at that hour.
+
+## 3D view
+
+The 3D view adds to the 2D map and uses the same data.
+
+| Element | Driven by |
+| --- | --- |
+| Terrain and tilted camera | Real elevation data |
+| Rain and snow | Forecast rate at that place and hour |
+| Wind streaks | Forecast speed and direction |
+| Truck | Position at the slider's hour |
+
+- MapLibre draws the terrain. One Three.js layer draws the weather and truck in the same scene.
+- Three.js loads after the 2D map is usable, so it does not delay the first result.
+- Users can switch between 2D and 3D. The app starts in 2D when WebGL 2 is missing or reduced motion is set, and returns to 2D if frames stay slow.
+- Animation stops when the tab is hidden.
+- Terrain height is exaggerated for legibility, and the interface says so.
 
 ## Visual rules
 
