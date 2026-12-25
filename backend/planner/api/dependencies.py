@@ -2,19 +2,18 @@
 
 import logging
 import time
-from datetime import timedelta
 from functools import cache
 
 import httpx
 from django.conf import settings
 
 from planner.providers.map_data import load_map_data
-from planner.providers.places import PhotonClient, Place
+from planner.providers.places import OpenMeteoPlaces, PhotonClient
 from planner.providers.rate_limit import RateLimiter
 from planner.providers.routing import OsrmClient
 from planner.providers.weather import OpenMeteoClient
 from planner.services.forecast_store import ForecastStore
-from planner.services.timed_cache import TimedCache
+from planner.services.place_search import PlaceSearch
 from planner.services.trip_planner import TripPlanner
 
 USER_AGENT = "truck-route-weather/1.0"
@@ -36,23 +35,11 @@ def trip_planner() -> TripPlanner:
     )
 
 
-class PlaceSearch:
-    def __init__(self, client: PhotonClient) -> None:
-        self._client = client
-        self._cache = TimedCache[str, list[Place]](timedelta(hours=24), max_size=2000)
-
-    def search(self, text: str) -> list[Place]:
-        key = " ".join(text.lower().split())
-        places = self._cache.get(key)
-        if places is None:
-            places = self._client.search(key)
-            self._cache.put(key, places)
-        return places
-
-
 @cache
 def place_search() -> PlaceSearch:
-    return PlaceSearch(PhotonClient(_client("places", settings.GEOCODING_BASE_URL, timeout=5)))
+    first = _client("places", settings.GEOCODING_BASE_URL, timeout=5)
+    second = _client("fallback places", settings.GEOCODING_FALLBACK_BASE_URL, timeout=5)
+    return PlaceSearch(PhotonClient(first), OpenMeteoPlaces(second))
 
 
 def _client(

@@ -3,7 +3,7 @@
 import os
 from pathlib import Path
 
-from config.env import env_bool, env_int, env_list, env_required, env_url
+from config.env import env_bool, env_list, env_required, env_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -17,6 +17,12 @@ ROUTING_BASE_URL = env_url("ROUTING_BASE_URL", default="https://router.project-o
 WEATHER_BASE_URL = env_url("WEATHER_BASE_URL", default="https://api.open-meteo.com")
 WEATHER_API_KEY = os.environ.get("WEATHER_API_KEY", "").strip()
 GEOCODING_BASE_URL = env_url("GEOCODING_BASE_URL", default="https://photon.komoot.io")
+GEOCODING_FALLBACK_BASE_URL = env_url(
+    "GEOCODING_FALLBACK_BASE_URL", default="https://geocoding-api.open-meteo.com"
+)
+
+# The header in which the hosting proxy puts the visitor's address. Empty without a proxy.
+VISITOR_ADDRESS_HEADER = os.environ.get("VISITOR_ADDRESS_HEADER", "").strip()
 
 INSTALLED_APPS = [
     "corsheaders",
@@ -54,11 +60,8 @@ REST_FRAMEWORK = {
     "DEFAULT_PARSER_CLASSES": ["planner.api.inputs.SmallJSONParser"],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "planner.api.errors.handle_error",
-    # Limits are for each visitor. The visitor's address comes from the hosting proxy, so the
-    # number of proxies has to be right, or everyone would share one limit.
-    "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
+    "DEFAULT_THROTTLE_CLASSES": ["planner.api.throttles.VisitorThrottle"],
     "DEFAULT_THROTTLE_RATES": {"places": "60/min", "plan": "20/min"},
-    "NUM_PROXIES": env_int("PROXY_COUNT", default=0),
 }
 
 SPECTACULAR_SETTINGS = {

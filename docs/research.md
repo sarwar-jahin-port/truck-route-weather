@@ -65,6 +65,8 @@ The terms also require the app to identify itself and credit OpenStreetMap.
 
 **Photon** (chosen): no key, and it returned matches in about 1 s. Many places share a name, so results must show the state. Without limits it also returns countries and rivers, so only cities, streets and addresses are requested, with a mild preference for the US.
 
+From the hosted server every search failed at once, so there is a second service. **Open-Meteo geocoding** (fallback): no key, worldwide, understands "Denver, CO" and ZIP codes, but has no street addresses. Parks and airports have to be filtered out.
+
 ## Heatmap
 
 | Option | Result |

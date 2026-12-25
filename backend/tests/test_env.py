@@ -1,7 +1,7 @@
 import pytest
 from django.core.exceptions import ImproperlyConfigured
 
-from config.env import env_bool, env_int, env_list, env_required, env_url
+from config.env import env_bool, env_list, env_required, env_url
 
 
 @pytest.mark.parametrize(("raw", "expected"), [("true", True), (" ON ", True), ("0", False)])
@@ -31,15 +31,6 @@ def test_env_required_fails_when_empty(monkeypatch: pytest.MonkeyPatch) -> None:
 
     with pytest.raises(ImproperlyConfigured, match="KEY"):
         env_required("KEY")
-
-
-def test_env_int_has_a_default_and_rejects_words(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("COUNT", "")
-    assert env_int("COUNT", default=2) == 2
-
-    monkeypatch.setenv("COUNT", "two")
-    with pytest.raises(ImproperlyConfigured, match="COUNT"):
-        env_int("COUNT", default=2)
 
 
 def test_env_url_needs_a_scheme(monkeypatch: pytest.MonkeyPatch) -> None:

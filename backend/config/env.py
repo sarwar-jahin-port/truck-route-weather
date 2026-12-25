@@ -32,16 +32,6 @@ def env_required(name: str) -> str:
     return value
 
 
-def env_int(name: str, *, default: int) -> int:
-    raw = os.environ.get(name, "").strip()
-    if not raw:
-        return default
-    try:
-        return int(raw)
-    except ValueError:
-        raise ImproperlyConfigured(f"{name} must be a whole number, not {raw!r}.") from None
-
-
 def env_url(name: str, *, default: str) -> str:
     value = os.environ.get(name, "").strip() or default
     if not value.startswith(("http://", "https://")):

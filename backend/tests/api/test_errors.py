@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
+from pytest_django.fixtures import Settings
 from rest_framework.test import APIClient
 
 from planner.providers.errors import (
@@ -133,6 +134,30 @@ def test_too_many_requests(api_client: APIClient) -> None:
 
     check(response, 429, "too_many_requests", retryable=True)
     assert 0 < int(response["Retry-After"]) <= 60
+
+
+def bad_requests_from(client: APIClient, count: int, **headers: str) -> set[int]:
+    return {client.post(URL, {}, format="json", headers=headers).status_code for _ in range(count)}
+
+
+def test_each_visitor_behind_the_proxy_has_their_own_limit(
+    api_client: APIClient, settings: Settings
+) -> None:
+    settings.VISITOR_ADDRESS_HEADER = "CF-Connecting-IP"
+
+    # The address of the proxy itself changes, and visitors can write anything here.
+    for number in range(20):
+        ip = {"CF-Connecting-IP": "1.1.1.1", "X-Forwarded-For": f"9.9.9.{number}"}
+        assert bad_requests_from(api_client, 1, **ip) == {400}
+    assert bad_requests_from(api_client, 1, **{"CF-Connecting-IP": "1.1.1.1"}) == {429}
+    assert bad_requests_from(api_client, 1, **{"CF-Connecting-IP": "2.2.2.2"}) == {400}
+
+
+def test_without_a_proxy_a_faked_address_is_ignored(api_client: APIClient) -> None:
+    for number in range(20):
+        bad_requests_from(api_client, 1, **{"CF-Connecting-IP": f"9.9.9.{number}"})
+
+    assert bad_requests_from(api_client, 1, **{"CF-Connecting-IP": "9.9.9.99"}) == {429}
 
 
 def test_other_failures_use_the_same_shape(

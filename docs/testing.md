@@ -46,4 +46,15 @@ Trips across the whole country miss the target. Most of the time is spent waitin
 
 Miami - Seattle with 0.1 took 63 s, and 5 s when repeated. It used 225 MB, and health checks kept answering.
 
-Staging uses the free plan, assumed to be about 0.1. Production should use at least 0.5. Both still have to be measured on the server itself, closer to the routing service.
+Production should use at least 0.5.
+
+**Staging server, 2026-12-26.** Render's free plan in Frankfurt, called from Dhaka, one run each.
+
+| Trip | New plan | Repeated |
+| --- | --- | --- |
+| Dallas - Fort Worth | 2.7 s | 0.2 s |
+| Kansas City - Denver | 8.2 s | not measured |
+| Chicago - Wilmington | 10.8 s | 0.9 s |
+| Miami - Seattle | over 16 s | 2.1 s |
+
+This is faster than the local simulation, but over the 6 s target. The first Miami - Seattle attempt spent 16.4 s and was then refused by the weather limit, after three other new trips in the same minute. A minute later it finished in 7.8 s, using the routes already found.
