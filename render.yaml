@@ -18,8 +18,9 @@ services:
         value: truck-route-weather-api-staging.onrender.com
       - key: CORS_ALLOWED_ORIGINS
         value: https://truck-route-weather-staging.onrender.com
-      - key: PROXY_COUNT
-        value: '1'
+      # Render is behind Cloudflare, which sets this itself.
+      - key: VISITOR_ADDRESS_HEADER
+        value: CF-Connecting-IP
 
   - type: web
     name: truck-route-weather-staging

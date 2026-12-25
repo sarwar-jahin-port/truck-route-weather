@@ -20,9 +20,9 @@ Staging uses the free plan, so expect it to be slow. With a tenth of a processor
 | `DJANGO_DEBUG` | API | Off by default |
 | `DJANGO_ALLOWED_HOSTS` | API | Accepted host names |
 | `CORS_ALLOWED_ORIGINS` | API | Allowed frontend addresses |
-| `ROUTING_BASE_URL`, `WEATHER_BASE_URL`, `GEOCODING_BASE_URL` | API | Provider addresses |
+| `ROUTING_BASE_URL`, `WEATHER_BASE_URL`, `GEOCODING_BASE_URL`, `GEOCODING_FALLBACK_BASE_URL` | API | Provider addresses |
 | `WEATHER_API_KEY` | API | Optional; for a paid weather plan, together with its `WEATHER_BASE_URL` |
-| `PROXY_COUNT` | API | How many proxies stand before the API. If wrong, all visitors share one request limit |
+| `VISITOR_ADDRESS_HEADER` | API | The header in which the hosting proxy puts the visitor's address, used for request limits. `CF-Connecting-IP` on Render. It must be one that visitors cannot set themselves |
 | `VITE_API_BASE_URL` | Frontend | API address |
 
 ## Set up staging
@@ -46,6 +46,7 @@ To roll back, redeploy the previous tag.
 | Symptom | Likely cause | Response |
 | --- | --- | --- |
 | "Weather data is busy" | Provider rate limit, possibly shared with other apps on the host | Wait a minute; if frequent, set `WEATHER_API_KEY` |
+| Place search finds cities but no street addresses | Photon is refusing the server, so the fallback answers | None; Photon is tried again every 10 minutes |
 | Stale weather banner | Weather provider is down | None needed for up to 6 hours |
 | 3D view has no terrain | Elevation tiles are unavailable | None; the 2D map is unaffected |
 | No routes for any trip | Routing server is down | Point `ROUTING_BASE_URL` to another OSRM server |

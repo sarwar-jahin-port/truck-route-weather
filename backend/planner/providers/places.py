@@ -1,5 +1,6 @@
-"""Place search from a Photon server."""
+"""Place search from a Photon server, or from Open-Meteo, which knows no street addresses."""
 
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -11,6 +12,8 @@ from planner.providers.retry import get_with_retry
 
 RESULTS = 6
 SAME_PLACE_MILES = 10.0
+
+POPULATED_PLACE = "PPL"  # The start of its GeoNames codes, such as PPLA for a state capital.
 
 # Things a truck can drive to. This leaves out countries, states and rivers.
 LAYERS = ("city", "district", "locality", "street", "house")
@@ -33,31 +36,83 @@ class PhotonClient:
         """Matches, best first."""
         # Some answers are the same place twice, so ask for more than are shown.
         params = {"q": text, "limit": str(2 * RESULTS), "lang": "en", "layer": LAYERS, **BIAS}
-        try:
-            response = get_with_retry(self._http, "/api/", params)
-            response.raise_for_status()
-            found = [_parse(feature) for feature in response.json()["features"]]
-        except httpx.HTTPError as error:
-            raise PlacesUnavailable("The place search did not respond.") from error
-        except (ValueError, KeyError, TypeError) as error:
-            raise PlacesUnavailable("The place search sent an unreadable answer.") from error
-
-        places: list[Place] = []
-        for place in found:
-            if place and not any(_is_same(place, other) for other in places):
-                places.append(place)
-        return places[:RESULTS]
+        return _distinct(_search(self._http, "/api/", params, _read_photon))
 
 
-def _parse(feature: dict[str, Any]) -> Place | None:
+class OpenMeteoPlaces:
+    """Knows cities, towns and postcodes, but no street addresses."""
+
+    def __init__(self, http: httpx.Client) -> None:
+        self._http = http
+
+    def search(self, text: str) -> list[Place]:
+        """Matches, best first."""
+        # Parks, airports and hills are left out below, so ask for more than are shown.
+        params = {"name": text, "count": str(4 * RESULTS), "language": "en"}
+        return _distinct(_search(self._http, "/v1/search", params, _read_open_meteo))
+
+
+def _search(
+    http: httpx.Client,
+    path: str,
+    params: Mapping[str, str | Sequence[str]],
+    read: Callable[[Any], list[Place]],
+) -> list[Place]:
+    try:
+        response = get_with_retry(http, path, params)
+        response.raise_for_status()
+        return read(response.json())
+    except httpx.HTTPError as error:
+        raise PlacesUnavailable("The place search did not respond.") from error
+    except (ValueError, KeyError, TypeError) as error:
+        raise PlacesUnavailable("The place search sent an unreadable answer.") from error
+
+
+def _distinct(found: Iterable[Place]) -> list[Place]:
+    places: list[Place] = []
+    for place in found:
+        if not any(_is_same(place, other) for other in places):
+            places.append(place)
+    return places[:RESULTS]
+
+
+def _read_photon(body: Any) -> list[Place]:
+    return [place for feature in body["features"] if (place := _parse_photon(feature))]
+
+
+def _read_open_meteo(body: Any) -> list[Place]:
+    if "generationtime_ms" not in body:
+        raise ValueError("This is not an answer to a search.")
+    # The results are left out when there are none.
+    return [
+        _place(
+            (raw["name"], raw.get("admin1")),
+            (raw.get("country_code"), raw.get("country")),
+            Coordinate(raw["latitude"], raw["longitude"]),
+        )
+        for raw in body.get("results", [])
+        if raw["feature_code"].startswith(POPULATED_PLACE)
+    ]
+
+
+def _parse_photon(feature: dict[str, Any]) -> Place | None:
     lon, lat = feature["geometry"]["coordinates"]
     about = feature["properties"]
     street = " ".join(filter(None, (about.get("housenumber"), about.get("street"))))
-    # The state is always shown, because many places share a name.
-    country = None if about.get("countrycode") == "US" else about.get("country")
-    parts = (about.get("name"), street, about.get("city"), about.get("state"), country)
-    name = ", ".join(dict.fromkeys(part for part in parts if part))
-    return Place(name, Coordinate(lat, lon)) if name else None
+    parts = (about.get("name"), street, about.get("city"), about.get("state"))
+    if not any(parts):
+        return None
+    country = (about.get("countrycode"), about.get("country"))
+    return _place(parts, country, Coordinate(lat, lon))
+
+
+def _place(
+    parts: Iterable[str | None], country: tuple[str | None, str | None], position: Coordinate
+) -> Place:
+    """The state is always shown, because many places share a name."""
+    code, name = country
+    shown = [*parts, None if code == "US" else name]
+    return Place(", ".join(dict.fromkeys(part for part in shown if part)), position)
 
 
 def _is_same(a: Place, b: Place) -> bool:

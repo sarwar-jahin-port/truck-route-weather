@@ -13,6 +13,27 @@ Entry format, one per reviewed piece of work:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-26 01:03: Fixes for problems found on staging
+
+- **Done:** Place search falls back to Open-Meteo when Photon fails. Request limits now identify visitors by the address Cloudflare reports, instead of counting proxies.
+- **Why:** Online, place search always failed and the request limit never applied.
+- **Checked:**
+  - 293 tests pass.
+  - In the image, with Photon made to fail, cities, "Denver, CO" and a ZIP code are found.
+  - A visitor is stopped after 60 searches even when faking another address, and a second visitor is not affected.
+- **Open:** Neither fix has run on the server yet. Street addresses are not found while Photon refuses. Why it refuses is not confirmed.
+
+## 2026-12-26 01:00: Staging online
+
+- **Done:** Both apps run on Render from `dev`. Planned real trips against the online API.
+- **Why:** To find what only fails on a real server.
+- **Checked:**
+  - The page loads and connects to the API. Other error answers and the API reference work.
+  - Four trips return three routes with complete weather. Times are in [testing.md](testing.md#measured-results).
+- **Open:**
+  - **Place search fails online.** Every search returns `places_unavailable` within 0.3 s, while the same request works from a home connection. Photon probably refuses the host's addresses; the server log has to confirm it.
+  - **The limit for each visitor does not work online.** 66 requests in a row were all accepted, where 60 should be the most. Render seems to pass the visitor's address differently than assumed.
+
 ## 2026-12-26 00:42: Staging configuration
 
 - **Done:** Described both apps for Render in one file. Measured the API at three hosting sizes.

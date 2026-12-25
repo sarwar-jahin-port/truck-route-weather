@@ -159,6 +159,7 @@ If only part of a weather fetch fails, the part that arrived is kept, so a retry
 
 - Every call has a timeout. Temporary failures are retried once.
 - Independent calls run at the same time, within each provider's limits. OSRM's public server allows one request a second.
+- Place search asks Photon first. If that fails, Open-Meteo answers and Photon is left alone for 10 minutes. Open-Meteo knows cities, towns and postcodes, but no street addresses.
 - Weather is fetched 100 cells at a time, with up to 4 calls at once. The service refuses more than about 5 at once, even below its limit of 600 places a minute.
 - After a 429, weather calls pause until the reset time the provider gives, or for a minute if it gives none. Cached data is used meanwhile.
 - Each request has an ID that appears in its logs and error response.

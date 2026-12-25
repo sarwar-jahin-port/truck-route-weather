@@ -5,7 +5,7 @@ import pytest
 
 from planner.domain.geo import Coordinate, distance_miles
 from planner.providers.errors import PlacesUnavailable
-from planner.providers.places import RESULTS, PhotonClient, Place
+from planner.providers.places import RESULTS, OpenMeteoPlaces, PhotonClient, Place
 
 RECORDINGS = Path(__file__).resolve().parent.parent / "recordings"
 
@@ -60,3 +60,32 @@ def test_the_same_place_is_listed_once_and_nameless_ones_are_skipped() -> None:
 def test_bad_answers_are_reported_as_unavailable(response: httpx.Response) -> None:
     with pytest.raises(PlacesUnavailable):
         search(response)
+
+
+def fallback_search(response: httpx.Response) -> list[Place]:
+    transport = httpx.MockTransport(lambda request: response)
+    http = httpx.Client(base_url="https://places.test", transport=transport)
+    return OpenMeteoPlaces(http).search("x")
+
+
+def test_the_fallback_lists_towns_but_not_parks_or_airports() -> None:
+    body = (RECORDINGS / "open_meteo_denver.json").read_bytes()
+    assert b"Denver Athletic Club" in body
+
+    [denver] = fallback_search(httpx.Response(200, content=body))
+
+    assert denver.name == "Denver, Colorado"
+    assert distance_miles(denver.position, Coordinate(39.74, -104.98)) < 5
+
+
+def test_the_fallback_finding_nothing_is_not_an_error() -> None:
+    assert fallback_search(httpx.Response(200, json={"generationtime_ms": 0.1})) == []
+
+
+@pytest.mark.parametrize(
+    "response",
+    [httpx.Response(429), httpx.Response(200, text="<html>"), httpx.Response(200, json={})],
+)
+def test_bad_answers_from_the_fallback_are_unavailable(response: httpx.Response) -> None:
+    with pytest.raises(PlacesUnavailable):
+        fallback_search(response)
