@@ -45,9 +45,9 @@ If three distinct routes cannot be found, the API returns an error instead of pr
 | Value | Hour used | Arrival at 14:20 |
 | --- | --- | --- |
 | Rain, showers, snow | The hour containing the arrival, which is labelled by its end | 15:00 |
-| Wind, gusts | Nearest hour; a half-hour tie uses the later one | 14:00 |
+| Wind speed, direction and gusts | Nearest hour; a half-hour tie uses the later one | 14:00 |
 
-An arrival exactly on the hour uses that hour's value. Scoring uses sustained wind; gusts are shown for information only.
+An arrival exactly on the hour uses that hour's value. Scoring uses sustained wind. Gusts are shown for information, and direction only drives the wind animation.
 
 Points are grouped into grid cells of about 0.1 degrees, so overlapping routes share data. Above 400 cells the grid becomes coarser, and the response reports the size used.
 
@@ -93,16 +93,16 @@ Response, by section:
 | `routes[]` | Name, rank, distance, duration, arrival, geometry, miles by level, average risk, checkpoints |
 | `routes[].checkpoints[]` | Mile, position, ETA, time zone, weather, level, cause, whether a load rule applied |
 | `recommendation` | Route ID, or null if none is safe, and the reasons |
-| `heatmap` | Grid cells, and wind, rain, snow and risk level for 49 hours from departure |
+| `heatmap` | Grid cells, and wind, wind direction, rain, snow and risk level for 49 hours from departure |
 | `legend` | Thresholds for colours, so the frontend does not define them |
-| `weather` | Live, stale or saved example; time fetched; grid size |
+| `weather` | Live or stale; time fetched; grid size |
 
 The heatmap uses the same hour selection and risk code as the checkpoints, so the two always agree.
 
 ## Errors
 
 ```json
-{"code": "weather_rate_limited", "message": "Weather data is busy. Try again in a minute.", "retryable": true}
+{"code": "weather_rate_limited", "message": "Weather data is busy. Try again in a minute.", "retryable": true, "request_id": "8f3c1a"}
 ```
 
 | Code | Status |
@@ -119,4 +119,9 @@ The heatmap uses the same hour selection and risk code as the checkpoints, so th
 | Places and routes | 24 hours |
 | Weather by grid cell | 1 hour; usable for up to 6 hours if the provider fails, and marked stale |
 
-Every provider call has a timeout. Temporary failures are retried once; a 429 is not.
+## Calling providers
+
+- Every call has a timeout. Temporary failures are retried once.
+- Independent calls run at the same time, within each provider's limits.
+- After a 429, weather calls pause until the limit resets. Cached data is used meanwhile.
+- Each request has an ID that appears in its logs and error response.

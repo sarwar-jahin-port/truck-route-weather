@@ -13,6 +13,7 @@ flowchart LR
     P --> O[OSRM]
     P --> W[Open-Meteo]
     P --> G[Photon]
+    F --> M[Map and terrain tiles]
 ```
 
 | Part | Responsibility | Must not |
@@ -63,7 +64,7 @@ docs/
 
 ## Data
 
-There is no application database, because nothing belongs to a user or outlives a request. Provider responses are cached in process memory. Running more than one server instance would need a shared cache such as Redis, which Django's cache settings allow without changing planning code.
+There is no application database, because nothing belongs to a user or outlives a request. Provider responses are cached in process memory. The API runs as one process with several threads, so they share that cache. More than one process would need a shared cache such as Redis; Django's cache settings allow that without changing planning code.
 
 ## Security
 

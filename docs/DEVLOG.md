@@ -13,6 +13,13 @@ Entry format, one per reviewed chunk:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-25 22:33: 3D view and scope refinement
+
+- **Done:** Added the 3D view to the design. Removed saved example results. Defined how provider calls are limited and traced. Added decisions 12 to 14.
+- **Why:** Terrain and moving weather make route risk easier to read. Everything shown should be real.
+- **Checked:** The base map style, an elevation tile and wind direction all load without a key.
+- **Open:** 3D speed on phones is untested.
+
 ## 2026-12-25 22:27: Design documents
 
 - **Done:** Wrote the product, research, architecture, backend, frontend, testing and operations documents. Added decisions 8 to 11.
