@@ -69,7 +69,7 @@ def best_detour(
 ) -> Detour | None:
     """The detour most likely to give a quick route that is unlike the known ones."""
     fastest = min(route.seconds for route in known)
-    road_points = [point for route in known for point in points_every(route.points, 5.0)]
+    road_points = [point for route in known for point in route.mile_points[::5]]
     min_off_route = max(MIN_OFF_ROUTE_MILES, MIN_OFF_ROUTE_SHARE * direct_miles)
 
     best: tuple[float, Detour] | None = None

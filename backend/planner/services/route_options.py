@@ -3,6 +3,7 @@
 import math
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Protocol
@@ -24,10 +25,8 @@ ROUTES_WANTED = 3
 MIN_TRIP_MILES = 5.0
 MAX_CITIES = 90  # The public routing server accepts 100 places, including both ends.
 
-# Each attempt is one request to a service that allows one a second.
-CITY_ATTEMPTS = 4
-POINT_ATTEMPTS = 2
-RELAXED_ATTEMPTS = 2
+# The routing service allows one request a second, so each asks for several routes.
+MAX_ROUTES_PER_REQUEST = 3
 
 # Short trips may have no listed city beside them, so plain points are tried next.
 POINT_SHARES = (0.2, -0.2, 0.35, -0.35)
@@ -43,7 +42,9 @@ class NotEnoughRoutes(Exception):
 class RoutingProvider(Protocol):
     def alternatives(self, origin: Coordinate, destination: Coordinate) -> list[Route]: ...
 
-    def route_via(self, origin: Coordinate, via: Coordinate, destination: Coordinate) -> Route: ...
+    def routes_via(
+        self, origin: Coordinate, vias: Sequence[Coordinate], destination: Coordinate
+    ) -> list[Route]: ...
 
     def seconds_via(
         self, origin: Coordinate, vias: Sequence[Coordinate], destination: Coordinate
@@ -75,7 +76,9 @@ def find_route_options(
     Routes that leave the country without need, or use a road closed for the winter, are replaced.
     """
     if distance_miles(origin, destination) < MIN_TRIP_MILES:
-        raise NotEnoughRoutes("The origin and destination are too close together.")
+        raise NotEnoughRoutes(
+            f"The origin and destination must be at least {MIN_TRIP_MILES:.0f} miles apart."
+        )
 
     borders = map_data.borders
     start, end = borders.land_at(origin), borders.land_at(destination)
@@ -91,9 +94,14 @@ def find_route_options(
     nearby = cities_beside(origin, destination, map_data.cities, countries, MAX_CITIES)
     points = points_beside(origin, destination, POINT_SHARES)
     places = [*(city.position for city in nearby), *points]
+    # The copied context carries the request ID into the logs of each thread.
     with ThreadPoolExecutor(max_workers=2) as pool:
-        alternatives_call = pool.submit(provider.alternatives, origin, destination)
-        times_call = pool.submit(provider.seconds_via, origin, places, destination)
+        alternatives_call = pool.submit(
+            copy_context().run, provider.alternatives, origin, destination
+        )
+        times_call = pool.submit(
+            copy_context().run, provider.seconds_via, origin, places, destination
+        )
         alternatives, times = alternatives_call.result(), times_call.result()
 
     detours = [
@@ -104,13 +112,16 @@ def find_route_options(
         if seconds is not None
     ]
     via_cities = [detour for detour in detours if detour.city]
-    via_points = [detour for detour in detours if not detour.city]
     search = _Search(origin, destination, provider, alternatives, is_allowed)
-    search.run(via_cities, STANDARD_LIMITS, CITY_ATTEMPTS)
-    search.run(via_points, STANDARD_LIMITS, POINT_ATTEMPTS)
-    search.run(detours, RELAXED_LIMITS, RELAXED_ATTEMPTS)
+    # Cities first, because a route through one has a clear name.
+    search.run(via_cities, STANDARD_LIMITS)
+    search.run(detours, STANDARD_LIMITS)
+    search.run(detours, RELAXED_LIMITS)
     if len(search.accepted) < ROUTES_WANTED:
-        raise NotEnoughRoutes(f"Found only {len(search.accepted)} distinct routes.")
+        raise NotEnoughRoutes(
+            f"Only {len(search.accepted)} of the {ROUTES_WANTED} different routes needed exist "
+            "for this trip. Try a nearby city."
+        )
     return _name_options(search.accepted, nearby)
 
 
@@ -129,21 +140,42 @@ class _Search:
         self._is_allowed = is_allowed
         self._tried: list[Coordinate] = []
         self._direct_miles = distance_miles(origin, destination)
+        self._limits: DistinctnessLimits | None = None
         self._forbidden: list[Route] = []
         self._rejected = [
             _Candidate(route) for route in sorted(alternatives, key=lambda route: route.seconds)
         ]
         self.accepted: list[_Candidate] = []
 
-    def run(self, detours: Sequence[Detour], limits: DistinctnessLimits, attempts: int) -> None:
-        # Reconsider routes already paid for before asking for more.
-        waiting, self._rejected = self._rejected, []
-        for candidate in waiting:
-            self._consider(candidate, limits)
+    def run(self, detours: Sequence[Detour], limits: DistinctnessLimits) -> None:
+        # New limits may let in routes already paid for. The same limits never would.
+        if limits != self._limits:
+            self._limits = limits
+            waiting, self._rejected = self._rejected, []
+            for candidate in waiting:
+                self._consider(candidate, limits)
 
-        for _ in range(attempts):
-            if self._is_done():
-                return
+        if self._is_done():
+            return
+        # One more than needed, because some will turn out to be near-copies.
+        wanted = ROUTES_WANTED - len(self.accepted) + 1
+        chosen = self._choose(detours, limits, min(wanted, MAX_ROUTES_PER_REQUEST))
+        if not chosen:
+            return
+        places = [detour.position for detour in chosen]
+        try:
+            routes = self._provider.routes_via(self._origin, places, self._destination)
+        except NoRouteFound:
+            return
+        for detour, route in zip(chosen, routes, strict=True):
+            self._consider(_Candidate(route, detour.city), limits)
+
+    def _choose(
+        self, detours: Sequence[Detour], limits: DistinctnessLimits, count: int
+    ) -> list[Detour]:
+        """The most promising places not tried yet, well apart from each other."""
+        chosen: list[Detour] = []
+        while len(chosen) < count:
             detour = best_detour(
                 [detour for detour in detours if self._is_new(detour.position)],
                 # Places on a forbidden route would mostly lead to it again.
@@ -152,13 +184,10 @@ class _Search:
                 limits.max_time_ratio * self._fastest_seconds(),
             )
             if detour is None:
-                return
+                break
             self._tried.append(detour.position)
-            try:
-                route = self._provider.route_via(self._origin, detour.position, self._destination)
-            except NoRouteFound:
-                continue
-            self._consider(_Candidate(route, detour.city), limits)
+            chosen.append(detour)
+        return chosen
 
     def _is_done(self) -> bool:
         return len(self.accepted) >= ROUTES_WANTED

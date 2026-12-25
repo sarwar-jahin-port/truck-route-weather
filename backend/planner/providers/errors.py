@@ -10,6 +10,10 @@ class NoRouteFound(ProviderError):
     """No road connects the places."""
 
 
+class PlacesUnavailable(ProviderError):
+    """The place search failed, and trying again later may work."""
+
+
 class WeatherUnavailable(ProviderError):
     """The weather service failed, and trying again later may work."""
 

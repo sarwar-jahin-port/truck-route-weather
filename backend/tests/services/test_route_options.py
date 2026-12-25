@@ -47,11 +47,13 @@ class FakeRouting:
     def alternatives(self, origin: Coordinate, destination: Coordinate) -> list[Route]:
         return self._alternatives
 
-    def route_via(self, origin: Coordinate, via: Coordinate, destination: Coordinate) -> Route:
-        self.visited.append(via)
-        if self._blocked is None or via in self._blocked:
+    def routes_via(
+        self, origin: Coordinate, vias: Sequence[Coordinate], destination: Coordinate
+    ) -> list[Route]:
+        self.visited += vias
+        if self._blocked is None or not set(self._blocked).isdisjoint(vias):
             raise NoRouteFound
-        return self._through(origin, via, destination)
+        return [self._through(origin, via, destination) for via in vias]
 
     def seconds_via(
         self, origin: Coordinate, vias: Sequence[Coordinate], destination: Coordinate
@@ -130,14 +132,14 @@ def test_a_slow_choice_is_used_only_when_needed_and_is_labelled() -> None:
 def test_too_few_distinct_routes_is_an_error() -> None:
     routing = FakeRouting([BASE], blocked=None)
 
-    with pytest.raises(NotEnoughRoutes, match="only 1"):
+    with pytest.raises(NotEnoughRoutes, match="Only 1"):
         find(routing, [NORTH_CITY, SOUTH_CITY])
 
 
 def test_a_trip_to_the_same_place_is_refused_without_a_request() -> None:
     routing = FakeRouting([])
 
-    with pytest.raises(NotEnoughRoutes, match="too close"):
+    with pytest.raises(NotEnoughRoutes, match="5 miles apart"):
         find_route_options(ORIGIN, ORIGIN, WINTER, routing, MapData((), ONE_COUNTRY, ()))
 
 

@@ -5,7 +5,14 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from planner.domain.checkpoints import CHECKPOINT_INTERVALS_MILES, place_checkpoints
-from planner.domain.ranking import RiskSummary, ScoredRoute, rank, recommend, summarize
+from planner.domain.ranking import (
+    Recommendation,
+    RiskSummary,
+    ScoredRoute,
+    rank,
+    recommend,
+    summarize,
+)
 from planner.domain.risk import RiskLevel
 from tests.helpers import drive
 
@@ -35,7 +42,7 @@ def route(
             (unknown, None),
         ]
     )
-    return ScoredRoute(name, hours * HOUR, risk)
+    return ScoredRoute(name, name, hours * HOUR, risk)
 
 
 def test_summary_adds_miles_and_weights_the_average_by_distance() -> None:
@@ -105,8 +112,8 @@ def test_tiny_calculation_differences_do_not_decide() -> None:
 
 
 def test_a_route_with_no_known_weather_ranks_after_one_with_some() -> None:
-    all_unknown = ScoredRoute("a", HOUR, summarize([(100, None)]))
-    some_known = ScoredRoute("b", HOUR, summarize([(100, None), (10, RiskLevel.MODERATE)]))
+    all_unknown = ScoredRoute("a", "a", HOUR, summarize([(100, None)]))
+    some_known = ScoredRoute("b", "b", HOUR, summarize([(100, None), (10, RiskLevel.MODERATE)]))
 
     assert rank([all_unknown, some_known]) == [some_known, all_unknown]
 
@@ -142,6 +149,12 @@ def test_the_extra_time_is_admitted() -> None:
         "High miles: 0, against 50 on Fastest route.",
         "Takes 2 h longer than the fastest route.",
     )
+
+
+def test_nothing_is_recommended_without_any_forecast() -> None:
+    unknown = ScoredRoute("a", "a", HOUR, summarize([(100, None)]))
+
+    assert recommend([unknown]) == Recommendation(None, ("There is no forecast for any route.",))
 
 
 def test_unknown_weather_on_the_best_route_is_a_warning() -> None:

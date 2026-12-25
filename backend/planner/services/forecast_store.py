@@ -4,6 +4,7 @@ import logging
 import threading
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from itertools import batched
@@ -17,7 +18,7 @@ FRESH_FOR = timedelta(hours=1)
 USABLE_FOR = timedelta(hours=6)
 
 PLACES_PER_CALL = 100
-CALLS_AT_ONCE = 4
+CALLS_AT_ONCE = 4  # The free weather service refuses more than about 5.
 MAX_KEPT = 2000  # About 100 MB.
 
 logger = logging.getLogger(__name__)
@@ -60,7 +61,8 @@ class ForecastStore:
         if len(found) < len(wanted):
             with self._fetching:
                 # Another request may have fetched some of them while this one waited.
-                missing = [cell for cell in wanted if cell not in self._recent(wanted, FRESH_FOR)]
+                found = self._recent(wanted, FRESH_FOR)
+                missing = [cell for cell in wanted if cell not in found]
                 fetched, error = self._fetch(missing)
                 found = {**self._recent(wanted, USABLE_FOR), **fetched}
                 self._keep(fetched)
@@ -92,7 +94,11 @@ class ForecastStore:
         now = self._now()
         batches = list(batched(cells, PLACES_PER_CALL, strict=False))
         with ThreadPoolExecutor(max_workers=CALLS_AT_ONCE) as pool:
-            calls = [pool.submit(self._provider.forecasts, batch) for batch in batches]
+            # The copied context carries the request ID into the logs of each thread.
+            calls = [
+                pool.submit(copy_context().run, self._provider.forecasts, batch)
+                for batch in batches
+            ]
         for batch, call in zip(batches, calls, strict=True):
             try:
                 forecasts = call.result()

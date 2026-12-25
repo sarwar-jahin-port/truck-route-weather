@@ -11,7 +11,7 @@ The order of work, and what "finished" means for each phase. This is a working p
 | 2. Routes | Three distinct routes with checkpoints and ETAs | `feature/route-planning` | Done |
 | 3. Risk | Risk levels and route ranking | `feature/risk-engine` | Done |
 | 4. Weather | Forecast for any checkpoint and hour | `feature/weather-data` | Done |
-| 5. Trip API | One request returns a complete plan | `feature/trip-api` | Not started |
+| 5. Trip API | One request returns a complete plan | `feature/trip-api` | Done |
 | 6. Staging | Both apps running online | `chore/deployment` | Not started |
 | 7. Planner interface | Plan and compare routes on a map | `feature/planner-ui` | Not started |
 | 8. Heatmap | Weather along the corridor for 48 hours | `feature/weather-heatmap` | Not started |
