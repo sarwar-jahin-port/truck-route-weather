@@ -29,3 +29,19 @@ Common heatmap plugins add up nearby points, so colour depends on spacing and zo
 ## 7. Risk rules exist only on the server
 
 One implementation, in plain Python with no framework or network code. The frontend displays results and never re-applies a threshold.
+
+## 8. Routes with Unknown weather rank below complete ones
+
+Otherwise a route could win because its bad weather is missing from the forecast. Such a route still ranks above one with No Travel miles, and carries a warning if recommended.
+
+## 9. Missing routes go through real cities
+
+The routing service rarely offers three alternatives. Going through a city beside the corridor should give natural routes with readable names. To be confirmed by testing.
+
+## 10. The slider starts at departure
+
+Starting at the current time would be useless for a trip that leaves in three days. The actual date and time are always shown.
+
+## 11. No application database
+
+There are no accounts or saved trips, so a database would add setup and failure points without helping the user.
