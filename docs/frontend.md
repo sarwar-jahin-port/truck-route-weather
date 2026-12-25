@@ -34,7 +34,7 @@ The app opens with a real trip, planned live, so there is a result before anythi
 
 - **Server data:** TanStack Query.
 - **Form and selection:** local React state.
-- **Slider hour:** kept outside the React tree that renders the cards, so dragging it does not re-render them.
+- **Slider hour:** kept inside the slider, which sits beside the cards and not above them, so dragging it does not re-render them.
 
 There is no risk logic here. The map and cards colour the road halfway from each checkpoint to the next, which is how the API counts miles, and a test compares the two.
 
@@ -52,11 +52,16 @@ The automated checks fail if either file is out of date.
 ## Heatmap
 
 1. All 49 hourly frames arrive with the plan.
-2. When a plan loads, calculate once how each canvas pixel blends nearby grid cells, and fade pixels far from any route.
+2. When a plan loads, calculate once how each canvas pixel blends the four grid cells around it, and fade pixels far from any route.
 3. For each slider position, recolour the canvas from those saved weights.
 4. Draw at most once per display frame, using `requestAnimationFrame`.
 
-Weather is known only along the routes, so the fade shows where the data ends. Users can switch between overall risk, wind, rain and snow. The slider starts at departure and always shows the date and time; a truck marker shows the position at that hour.
+Weather is known only along the routes, so the fade shows where the data ends. Users can switch between overall risk, wind, rain and snow. The slider starts at departure, can play by itself, and always shows the date and time; a truck marker shows the position at that hour. Choosing a checkpoint moves the slider to its arrival.
+
+- The colours use the limits that the API sends, so wind, rain and snow change colour exactly where their level changes.
+- Weather below Moderate gets fainter towards zero, so a dry hour leaves the map clear. For overall risk, Low is a light blue.
+- A cell without data is grey, and does not change the colour of the cells around it.
+- The route line shows the risk when the truck arrives. The shading shows one hour everywhere, so the two can differ.
 
 ## 3D view
 

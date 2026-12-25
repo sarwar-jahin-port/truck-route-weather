@@ -3,3 +3,5 @@ package-lock.json
 src/api/openapi.json
 src/api/schema.ts
 src/test/recordings
+playwright-report
+test-results

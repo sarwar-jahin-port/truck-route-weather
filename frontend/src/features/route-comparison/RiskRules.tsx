@@ -18,6 +18,11 @@ export function RiskRules({ legend }: { legend: Legend }) {
         The worst of wind, rain and snow sets the level. Average risk runs from 0, all Low, to 4,
         all No Travel.
       </p>
+      <p>
+        The route line shows the risk when the truck gets there. The shading around it shows the
+        weather at the time on the slider. It covers wide areas, so trust the checkpoint where the
+        two differ.
+      </p>
       <table>
         <thead>
           <tr>

@@ -136,7 +136,7 @@ export function TripForm({ initial, isPlanning, apiErrors, onSubmit }: Props) {
 
       <fieldset className="interval">
         <legend>Check the weather every</legend>
-        <div>
+        <div className="segments">
           {INTERVALS.map((miles) => (
             <label key={miles}>
               <input
