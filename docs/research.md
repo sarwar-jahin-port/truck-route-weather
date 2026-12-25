@@ -19,7 +19,33 @@ OSRM, asked for three alternatives:
 | Seattle - Boise | 1 (492 mi) |
 | Dallas - Houston | 1 (239 mi) |
 
-**Conclusion:** the app must generate the missing routes. Forcing a route through a point beside the direct line worked: the best Seattle - Boise result took 1.25x the time with 60% overlap, and the best Dallas - Houston result took 1.33x with 25% overlap. Using real cities as those points should give more natural routes and readable names, but is **not tested yet**.
+**Conclusion:** the app must generate the missing routes. Forcing a route through a point beside the direct line worked: the best Seattle - Boise result took 1.25x the time with 60% overlap, and the best Dallas - Houston result took 1.33x with 25% overlap. Using real cities as those points should give more natural routes and readable names; see below.
+
+### Generating routes through cities
+
+Tested on 22 live trips. The rules were tuned on the first 10; the other 12 were new.
+
+- The first version found three routes for 9 of the first 10 trips. After tuning, all 10 passed with 19 extra requests instead of 25.
+- The new trips then exposed two faults: short trips had too few cities beside them, and a route containing 86% of another was accepted. Both were fixed, and all 22 trips pass.
+- Finding routes takes 3 to 8 s, mostly because the [server's terms](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/) allow one request a second.
+
+Trips around Chicago and Wilmington, Delaware also pass. Some trips have too few distinct routes and return an error:
+
+| Trip | Distinct routes found | Reason |
+| --- | --- | --- |
+| Detroit - Buffalo | 2 | Without Canada, all traffic shares the road along Lake Erie |
+| Sao Paulo - Rio de Janeiro | 2 | One main corridor |
+| Dhaka - Chattogram | 1 | The other quick routes cross India |
+| Seattle - Anchorage | 1 | One main corridor |
+
+### Borders and winter closures
+
+OSRM ignores both. In December it sent one San Francisco - Salt Lake City route over Tioga Pass, which was closed, and some Chicago - Boston and Chicago - Buffalo routes through Canada.
+
+- Country outlines come from Natural Earth (public domain). Six US highways beside the border were measured to set the margin, along with four routes that really do cross Canada. A highway in Bangladesh then showed that the outlines can be 2 miles off, so the margin was raised from 1 to 2.5 miles.
+- Closing dates come from state and park agencies, partly through a list that quotes them. The sources are named in `winter_closures.json`.
+
+The terms also require the app to identify itself and credit OpenStreetMap.
 
 ## Weather
 

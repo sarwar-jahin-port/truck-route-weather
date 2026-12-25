@@ -66,6 +66,7 @@ The 3D view adds to the 2D map and uses the same data.
 
 - Colour always has a label or icon with it, and the risk scale is colour-blind safe.
 - One risk scale is used on the map, cards and legend.
+- The map credits OpenStreetMap and the other data sources.
 - The recommended route is the most prominent. Others stay visible.
 
 ## Accessibility

@@ -13,6 +13,29 @@ Entry format, one per reviewed piece of work:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-25 23:25: Borders and winter closures
+
+- **Done:** Routes that leave the country without need, or use a mountain road closed for the winter, are now rejected and replaced.
+- **Why:** The routing service ignores both. It offered Tioga Pass in December and shortcuts through Canada.
+- **Checked:**
+  - 85 automated tests pass.
+  - The first 10 trips, San Francisco - Salt Lake City and all trips around Chicago and Wilmington still give three routes. Rechecked against more detailed outlines, none of them cuts through another country or uses a listed pass.
+  - The first border margin wrongly rejected the main highway from Dhaka to Chattogram. The outlines are up to 2 miles off there, so the margin was widened.
+- **Open:** Some trips now have fewer than three routes and return an error, such as Detroit - Buffalo.
+- **Open:** The closure list covers only the US and uses usual dates, not live reports.
+
+## 2026-12-25 23:05: Routes, checkpoints and ETAs
+
+- **Done:** Built the OSRM client, the search for three distinct routes, and checkpoints with arrival times. Bundled a worldwide list of cities.
+- **Why:** OSRM alone never returned three routes, so the app has to find the rest.
+- **Checked:**
+  - 61 automated tests pass, using recorded responses.
+  - All 22 live trips give three distinct routes, and checkpoint lengths add up to each route's distance.
+  - New trips exposed two faults that the tuning trips had hidden: short trips failed, and one route contained most of another. Tests exposed a third: a return along the same road could go unnoticed. All are fixed.
+  - Trips around Chicago and Wilmington pass, as do 5 of 7 trips outside the US.
+  - A trial against the live forecast shows the routes face different weather. For a Chicago - Wilmington trip leaving on the afternoon of December 27, the fastest route had about 50 High-risk miles and the southern route none.
+- **Open:** Route search takes 3 to 8 s, which can exceed the 6 s target for a whole plan. To be handled in phase 5.
+
 ## 2026-12-25 22:48: Foundation
 
 - **Done:** Set up the Django API with a health check, the React app that shows whether the API is reachable, their checks, the API's Docker image and GitHub Actions.

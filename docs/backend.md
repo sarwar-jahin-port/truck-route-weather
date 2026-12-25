@@ -26,18 +26,36 @@ Values are not rounded before classification: 34.6 mph is Moderate.
 
 ## Three routes
 
-1. Ask OSRM for alternatives.
-2. If fewer than three are distinct, request routes through cities beside the corridor, from a small bundled list.
-3. Reject a candidate that takes over 1.5x the fastest time, shares over 70% of an accepted route, or doubles back.
-4. If there are still fewer than three, relax those limits in a fixed order and label the result "Long detour".
-5. As a last resort, use points offset from the direct line.
+1. Ask OSRM for alternatives. At the same time, ask its table service for the driving time through up to 90 cities beside the corridor, and four points beside its middle. That is one request for all of them.
+2. Drop alternatives that break a rule in [Routes that are ruled out](#routes-that-are-ruled-out). Accept the fastest one left, then any other that is distinct.
+3. If routes are missing, pick the city that best balances little extra time against distance from the accepted routes, and request that route. Try up to 4 cities.
+4. If still missing, try up to 2 of the points. This mostly helps short trips.
+5. If still missing, relax the limits, reconsider the rejected routes and try up to 2 more places.
 
-If three distinct routes cannot be found, the API returns an error instead of presenting near-copies as choices.
+| Limit | Standard | Relaxed |
+| --- | --- | --- |
+| Time compared with the fastest route | 1.5x | 2x |
+| Road shared with an accepted route | 70% | 80% |
+| Miles driven twice on the same road | 5 | 5 |
+
+Shared road is measured both ways and the larger share counts, because a long route can contain nearly all of a shorter one. Routes over 1.5x the fastest time are labelled "Long detour".
+
+If three distinct routes cannot be found, the API returns an error instead of presenting near-copies as choices. Trips under 5 miles are refused.
+
+Routes are named after the city they were sent through, or the largest city that only they pass. City data comes from Natural Earth (public domain) and covers the world. Only cities in the countries where the trip starts or ends are used.
+
+### Routes that are ruled out
+
+OSRM does not consider either of these, so every route is checked, and the search replaces any that fails.
+
+- **Leaving the country without need.** This applies when both ends are on the same unbroken land, so a trip to Alaska may still cross Canada. A route fails if it spends more than 3 miles at least 2.5 miles inside another country. The margin is there because the outlines are up to 2 miles off, and some highways run right beside a border.
+- **Roads closed for the winter.** A bundled list has 33 US mountain roads that close every year. A route fails if it uses one between its usual closing and opening dates, on any day of the trip. The list is not live: it does not know about storm closures or an early opening.
 
 ## Checkpoints and ETAs
 
 - Placed at the origin, every 10, 25 or 50 miles, and at the destination.
-- ETA is the departure time plus the time of each road segment up to that point, so slow stretches are reflected.
+- ETA is the departure time plus the time of each road segment up to that point, so slow stretches are reflected. OSRM's segment times leave out delays at turns, up to about 2% in tests, so they are scaled to match its total.
+- A checkpoint within a mile of the destination is dropped, because it would only repeat it.
 - Each checkpoint represents the road from halfway to the previous one to halfway to the next. These lengths always add up to the route distance.
 
 ## Weather at a checkpoint
@@ -122,6 +140,6 @@ The heatmap uses the same hour selection and risk code as the checkpoints, so th
 ## Calling providers
 
 - Every call has a timeout. Temporary failures are retried once.
-- Independent calls run at the same time, within each provider's limits.
+- Independent calls run at the same time, within each provider's limits. OSRM's public server allows one request a second.
 - After a 429, weather calls pause until the limit resets. Cached data is used meanwhile.
 - Each request has an ID that appears in its logs and error response.
