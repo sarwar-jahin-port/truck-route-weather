@@ -13,6 +13,26 @@ Entry format, one per reviewed piece of work:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-26 01:31: Honest waiting times and free hosting
+
+- **Done:** The weather limit message now gives the real wait. After a refusal the API tries again within 5 minutes instead of up to an hour.
+- **Why:** "Try again in a minute" was wrong when a daily limit was reached, and a host can call from several addresses.
+- **Decided:** The project uses free services only. Hosting is compared again before the first release, once the product is complete.
+- **Checked:** 296 tests pass, including one for each length of wait. Not yet run on the server.
+- **Open:** New trips on staging can fail while the shared weather allowance is used up.
+
+## 2026-12-26 01:22: Staging retest
+
+- **Done:** Retested the fixes on the server, and measured the weather limit there with one trip a minute.
+- **Why:** Both fixes had only been tested locally.
+- **Checked:**
+  - Place search works online for cities, "Denver, CO" and ZIP codes, in about 0.35 s. Street addresses are not found.
+  - A visitor is stopped after 60 searches in a minute, and faked addresses do not help.
+  - **No new trip could be planned:** the weather service refused all 6 that needed it. An hour earlier, trips worked. See [research.md](research.md#weather).
+- **Open:**
+  - The free weather service is not dependable from this host. A host with its own address would avoid this.
+  - Minneapolis - Buffalo has only two distinct routes.
+
 ## 2026-12-26 01:03: Fixes for problems found on staging
 
 - **Done:** Place search falls back to Open-Meteo when Photon fails. Request limits now identify visitors by the address Cloudflare reports, instead of counting proxies.

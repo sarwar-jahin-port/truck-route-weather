@@ -118,7 +118,7 @@ def test_missing_places_hours_or_fields_are_refused() -> None:
     [
         ({"x-ratelimit-reset": str(NOW + 46)}, 46),
         ({"x-ratelimit-reset": str(NOW - 5)}, 1),
-        ({"x-ratelimit-reset": str(NOW + 90_000)}, 3600),
+        ({"x-ratelimit-reset": str(NOW + 90_000)}, 300),
         ({"x-ratelimit-reset": "soon"}, 60),
         ({}, 60),
     ],

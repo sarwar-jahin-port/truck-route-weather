@@ -46,7 +46,7 @@ Trips across the whole country miss the target. Most of the time is spent waitin
 
 Miami - Seattle with 0.1 took 63 s, and 5 s when repeated. It used 225 MB, and health checks kept answering.
 
-Production should use at least 0.5.
+Production should have at least 0.5.
 
 **Staging server, 2026-12-26.** Render's free plan in Frankfurt, called from Dhaka, one run each.
 

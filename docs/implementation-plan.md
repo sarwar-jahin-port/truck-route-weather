@@ -12,7 +12,7 @@ The order of work, and what "finished" means for each phase. This is a working p
 | 3. Risk | Risk levels and route ranking | `feature/risk-engine` | Done |
 | 4. Weather | Forecast for any checkpoint and hour | `feature/weather-data` | Done |
 | 5. Trip API | One request returns a complete plan | `feature/trip-api` | Done |
-| 6. Staging | Both apps running online | `chore/deployment` | In progress |
+| 6. Staging | Both apps running online | `chore/deployment` | Done |
 | 7. Planner interface | Plan and compare routes on a map | `feature/planner-ui` | Not started |
 | 8. Heatmap | Weather along the corridor for 48 hours | `feature/weather-heatmap` | Not started |
 | 9. First release | All requirements live on `main` | Fixes go on each area's branch | Not started |
@@ -90,7 +90,7 @@ A phase starts only when the previous one is merged and the next is agreed.
 2. Set secrets, allowed hosts and CORS.
 3. Plan several live trips from the server to check rate limits.
 
-**Finished when:** a trip can be planned against the online API. If the shared host is rate-limited, decide between a paid weather plan and another host.
+**Finished when:** a trip can be planned against the online API. The shared host turned out to be rate-limited at times. This is accepted for staging, and free hosts are compared in phase 9.
 
 ## Phase 7: Planner interface
 
@@ -121,11 +121,12 @@ Reviewed in two parts.
 
 ## Phase 9: First release
 
-1. Check R1 to R7 on staging, one by one.
-2. Test with each provider unavailable.
-3. Accessibility check.
-4. Update the README with the live link.
-5. Merge `dev` into `main`, tag `v1.0.0` and check production.
+1. Compare free hosts for the API, and move it if one has its own address or more speed.
+2. Check R1 to R7 on staging, one by one.
+3. Test with each provider unavailable.
+4. Accessibility check.
+5. Update the README with the live link.
+6. Merge `dev` into `main`, tag `v1.0.0` and check production.
 
 **Finished when:** every requirement works in production.
 
