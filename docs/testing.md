@@ -20,8 +20,18 @@
 
 ## Automated checks
 
-Each push runs Ruff, mypy, pytest, ESLint, Prettier, TypeScript, Vitest and a production build, and starts the API's Docker image. Automated tests never call live services. Two separate scripts, run by hand, check the real ones: `scripts.check_live_routes` and `scripts.check_live_weather`.
+Each push runs Ruff, mypy, pytest, ESLint, Prettier, TypeScript, Vitest and a production build, and starts the API's Docker image. Automated tests never call live services. Three separate scripts, run by hand, check the real ones: `scripts.check_live_routes`, `scripts.check_live_weather` and `scripts.check_live_plans`, which plans whole trips through a running API.
 
 ## Measured results
 
-None yet. Performance against the [product targets](product.md#quality-goals) will be recorded here with the date, device and trip used.
+Compared with the [product targets](product.md#quality-goals).
+
+**Whole plan, 2026-12-26.** The Docker image on a laptop in Dhaka, with live routes and weather, every 25 miles.
+
+| Trip | New plan (target 6 s) | Repeated (target 300 ms) | Compressed size |
+| --- | --- | --- | --- |
+| Dallas - Fort Worth, 32 mi | 2.8 s | 23 ms | 5 KB |
+| Chicago - Wilmington, 752 mi | 4.1 s | 98 ms | 58 KB |
+| Miami - Seattle, 3,302 mi | **7.8 s** | **312 ms** | 141 KB |
+
+Trips across the whole country miss the target. Most of the time is spent waiting for the routing service. Chicago - Buffalo, Kansas City - Denver and Minneapolis - Seattle took 5.3 to 5.5 s before the last speed improvements.

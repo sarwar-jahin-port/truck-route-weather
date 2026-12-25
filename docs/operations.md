@@ -19,7 +19,8 @@ The frontend is planned for Vercel and the API for Render. The API is built from
 | `DJANGO_ALLOWED_HOSTS` | API | Accepted host names |
 | `CORS_ALLOWED_ORIGINS` | API | Allowed frontend addresses |
 | `ROUTING_BASE_URL`, `WEATHER_BASE_URL`, `GEOCODING_BASE_URL` | API | Provider addresses |
-| `WEATHER_API_KEY` | API | Optional; for a paid weather plan |
+| `WEATHER_API_KEY` | API | Optional; for a paid weather plan, together with its `WEATHER_BASE_URL` |
+| `PROXY_COUNT` | API | How many proxies stand before the API. If wrong, all visitors share one request limit |
 | `VITE_API_BASE_URL` | Frontend | API address |
 
 ## Release
@@ -41,4 +42,4 @@ To roll back, redeploy the previous tag.
 | No routes for any trip | Routing server is down | Point `ROUTING_BASE_URL` to another OSRM server |
 | Frontend loads but every request fails | CORS or API address | Check `CORS_ALLOWED_ORIGINS` and `VITE_API_BASE_URL` |
 
-Logs record request ID, provider, duration, result and cache use, but not trip locations.
+Logs record request ID, provider, duration, result and cache use, but not trip locations. For the same reason, the access log leaves out the query of a place search.

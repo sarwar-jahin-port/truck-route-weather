@@ -27,14 +27,13 @@ Tested on 22 live trips. The rules were tuned on the first 10; the other 12 were
 
 - The first version found three routes for 9 of the first 10 trips. After tuning, all 10 passed with 19 extra requests instead of 25.
 - The new trips then exposed two faults: short trips had too few cities beside them, and a route containing 86% of another was accepted. Both were fixed, and all 22 trips pass.
-- Finding routes takes 3 to 8 s, mostly because the [server's terms](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/) allow one request a second.
+- Finding routes took 3 to 8 s, mostly because the [server's terms](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/) allow one request a second. Asking for several routes in one request gives the same routes and lowered this to 3 to 5.5 s in the US.
 
 Trips around Chicago and Wilmington, Delaware also pass. Some trips have too few distinct routes and return an error:
 
 | Trip | Distinct routes found | Reason |
 | --- | --- | --- |
 | Detroit - Buffalo | 2 | Without Canada, all traffic shares the road along Lake Erie |
-| Sao Paulo - Rio de Janeiro | 2 | One main corridor |
 | Dhaka - Chattogram | 1 | The other quick routes cross India |
 | Seattle - Anchorage | 1 | One main corridor |
 
@@ -54,6 +53,7 @@ The terms also require the app to identify itself and credit OpenStreetMap.
 - 300 locations in one request took about 2 s.
 - After roughly 770 locations in quick succession, a request was refused with HTTP 429. The [free limit](https://open-meteo.com/en/terms) is 600 calls a minute, and the response headers confirm that each location counts as one call. They also give the time the limit resets.
 - 14 days is the longest forecast that costs one call per location. All fields had values for the whole period in 10 places on four continents.
+- More than about 5 calls at the same moment are also refused, with "Too many concurrent requests". Of 6 at once, one was refused and the others took up to 7 s; 4 at once took 1 s each.
 - Open-Meteo warns that shared hosting providers may be limited sooner.
 - With `precipitation_unit=inch`, snowfall is returned in inches, not centimetres.
 - Rain, showers and snow are totals for the [preceding hour](https://open-meteo.com/en/docs). Wind is an instant value.
@@ -63,7 +63,7 @@ The terms also require the app to identify itself and credit OpenStreetMap.
 
 ## Place search
 
-**Photon** (chosen): no key, and it returned matches in about 1 s. Many places share a name, so results must show the state.
+**Photon** (chosen): no key, and it returned matches in about 1 s. Many places share a name, so results must show the state. Without limits it also returns countries and rivers, so only cities, streets and addresses are requested, with a mild preference for the US.
 
 ## Heatmap
 

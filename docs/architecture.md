@@ -36,7 +36,7 @@ sequenceDiagram
     participant W as Open-Meteo
     F->>A: POST /api/trips/plan
     A->>R: Request alternatives
-    A->>R: Request routes via cities, if fewer than 3
+    A->>R: Request several routes via cities at once, if fewer than 3
     A->>A: Place checkpoints and calculate ETAs
     A->>W: Request forecast for unique grid cells
     A->>A: Score, rank and build heatmap frames

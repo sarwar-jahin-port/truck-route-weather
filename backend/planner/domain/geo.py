@@ -63,6 +63,33 @@ def points_every(line: Sequence[Coordinate], step_miles: float) -> list[Coordina
     return points
 
 
+def simplify(line: Sequence[Coordinate], tolerance_degrees: float) -> list[Coordinate]:
+    """Drop points that lie almost on a straight line between others (Douglas-Peucker)."""
+    # Plain numbers in one loop, because a long route has over 30,000 points.
+    places = [(point.lon, point.lat) for point in line]
+    limit = tolerance_degrees**2
+    keep = {0, len(line) - 1}
+    spans = [(0, len(line) - 1)]
+    while spans:
+        start, end = spans.pop()
+        ax, ay = places[start]
+        x, y = places[end][0] - ax, places[end][1] - ay
+        length = x * x + y * y
+        furthest, furthest_index = limit, None
+        for index in range(start + 1, end):
+            dx, dy = places[index][0] - ax, places[index][1] - ay
+            if length:
+                along = min(max((dx * x + dy * y) / length, 0.0), 1.0)
+                dx, dy = dx - along * x, dy - along * y
+            off = dx * dx + dy * dy
+            if off > furthest:
+                furthest, furthest_index = off, index
+        if furthest_index is not None:
+            keep.add(furthest_index)
+            spans += [(start, furthest_index), (furthest_index, end)]
+    return [line[index] for index in sorted(keep)]
+
+
 class NearbyPoints:
     """Finds stored points within a fixed radius without checking all of them."""
 

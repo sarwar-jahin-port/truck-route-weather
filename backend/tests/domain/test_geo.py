@@ -8,6 +8,7 @@ from planner.domain.geo import (
     distance_miles,
     points_beside,
     points_every,
+    simplify,
 )
 
 DENVER = Coordinate(39.7392, -104.9903)
@@ -47,3 +48,16 @@ def test_points_beside_are_level_with_the_middle_on_both_sides() -> None:
         )
     direct = distance_miles(DENVER, CHICAGO)
     assert distance_miles(left, right) == pytest.approx(0.4 * direct, rel=0.05)
+
+
+def test_simplify_drops_points_on_a_line_and_keeps_corners() -> None:
+    corner = Coordinate(1, 1)
+    line = [Coordinate(0, 0), Coordinate(0.5, 0.50001), corner, Coordinate(1, 2), Coordinate(1, 3)]
+
+    assert simplify(line, 0.001) == [line[0], corner, line[-1]]
+
+
+def test_simplify_keeps_the_far_point_of_a_loop() -> None:
+    line = [Coordinate(0, 0), Coordinate(0, 1), Coordinate(0, 0)]
+
+    assert simplify(line, 0.001) == line

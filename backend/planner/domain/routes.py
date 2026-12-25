@@ -4,10 +4,13 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cached_property
 
-from planner.domain.geo import Coordinate, NearbyPoints, points_every
+from planner.domain.geo import Coordinate, NearbyPoints, points_every, simplify
 
 # Points this close are on the same road, including the two sides of a divided highway.
 SAME_ROAD_MILES = 1.0
+
+# About 60 feet, which cannot be seen until the map is zoomed far in.
+DRAWING_TOLERANCE_DEGREES = 0.0002
 
 # Points this close, but at least this far apart along the route, mean the truck came back.
 REPEATED_ROAD_MILES = 0.12
@@ -35,6 +38,26 @@ class Route:
     def seconds(self) -> float:
         return sum(self.segment_seconds)
 
+    # Kept because each route is compared with several others.
+    @cached_property
+    def _half_mile_points(self) -> tuple[Coordinate, ...]:
+        return tuple(points_every(self.points, 0.5))
+
+    @cached_property
+    def mile_points(self) -> tuple[Coordinate, ...]:
+        """A point at every mile."""
+        return self._half_mile_points[::2]
+
+    @cached_property
+    def drawing(self) -> tuple[Coordinate, ...]:
+        """The same line with fewer points, for showing on a map."""
+        return tuple(simplify(self.points, DRAWING_TOLERANCE_DEGREES))
+
+    @cached_property
+    def road(self) -> NearbyPoints:
+        """Finds places on the same road as this route."""
+        return NearbyPoints(SAME_ROAD_MILES, self._half_mile_points)
+
 
 @dataclass(frozen=True)
 class DistinctnessLimits:
@@ -57,9 +80,8 @@ def overlap(a: Route, b: Route) -> float:
 
 
 def _share_on(route: Route, other: Route) -> float:
-    others = NearbyPoints(SAME_ROAD_MILES, points_every(other.points, SAME_ROAD_MILES / 2))
-    points = points_every(route.points, 1.0)
-    return sum(others.has_near(point) for point in points) / len(points)
+    points = route.mile_points
+    return sum(other.road.has_near(point) for point in points) / len(points)
 
 
 def repeated_miles(route: Route) -> float:

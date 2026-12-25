@@ -2,7 +2,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from planner.domain.geo import Coordinate
-from planner.domain.grid import MAX_CELLS, Grid, grid_for
+from planner.domain.grid import MAX_CELLS, MAX_CORRIDOR_CELLS, Grid, corridor, grid_for
 
 
 def test_nearby_places_share_a_cell() -> None:
@@ -32,3 +32,18 @@ def test_a_cell_is_close_to_its_place_and_stable(place: Coordinate, tenths: int)
     assert abs(cell.lat - place.lat) <= grid.degrees / 2 + 1e-9
     assert abs(cell.lon - place.lon) <= grid.degrees / 2 + 1e-9
     assert grid.cell(cell) == cell
+
+
+def test_a_corridor_has_the_cells_under_the_road_and_beside_it() -> None:
+    grid, cells = corridor([Coordinate(40, -100), Coordinate(40, -99.5)])
+
+    assert grid.degrees == 0.5
+    assert len(cells) == 12
+    assert Coordinate(40.5, -100.5) in cells
+
+
+def test_a_long_corridor_uses_larger_cells() -> None:
+    grid, cells = corridor([Coordinate(40, -120 + index / 10) for index in range(450)])
+
+    assert grid.degrees > 0.5
+    assert len(cells) <= MAX_CORRIDOR_CELLS

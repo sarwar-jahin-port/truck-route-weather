@@ -40,12 +40,31 @@ def test_time_includes_delays_at_turns() -> None:
     assert route.seconds == pytest.approx(2039.9)
 
 
-def test_route_via_joins_both_legs() -> None:
-    route = client(recorded("osrm_via.json")).route_via(BOULDER, LOUISVILLE, GOLDEN)
+def test_routes_via_takes_each_route_out_of_one_long_drive() -> None:
+    paths: list[str] = []
 
-    assert route.miles == pytest.approx(57570.7 / 1609.344, abs=0.05)
-    assert route.seconds == pytest.approx(3378)
-    assert min(distance_miles(point, LOUISVILLE) for point in route.points) < 0.2
+    def handler(request: httpx.Request) -> httpx.Response:
+        paths.append(request.url.path)
+        return recorded("osrm_two_vias.json")(request)
+
+    first, second = client(handler).routes_via(BOULDER, [LOUISVILLE, BROOMFIELD], GOLDEN)
+
+    # The first route is the same as when it is asked for alone.
+    [alone] = client(recorded("osrm_via.json")).routes_via(BOULDER, [LOUISVILLE], GOLDEN)
+    assert first.miles == pytest.approx(alone.miles, abs=0.05)
+    assert first.seconds == pytest.approx(alone.seconds, rel=0.01)
+
+    assert len(paths) == 1
+    assert paths[0].count(";") == 5
+    for route, via in ((first, LOUISVILLE), (second, BROOMFIELD)):
+        assert distance_miles(route.points[0], BOULDER) < 0.2
+        assert distance_miles(route.points[-1], GOLDEN) < 0.2
+        assert min(distance_miles(point, via) for point in route.points) < 0.2
+
+
+def test_a_line_that_does_not_match_its_legs_is_refused() -> None:
+    with pytest.raises(RoutingUnavailable, match="unreadable"):
+        client(recorded("osrm_via.json")).routes_via(BOULDER, [LOUISVILLE, BROOMFIELD], GOLDEN)
 
 
 def test_requests_put_longitude_first() -> None:

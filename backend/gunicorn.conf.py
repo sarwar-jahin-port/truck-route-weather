@@ -9,3 +9,8 @@ threads = 8
 
 timeout = 60
 accesslog = "-"
+# Leaves out the query, because a place search contains a location.
+access_log_format = "%(m)s %(U)s %(s)s %(B)s bytes %(M)s ms"
+
+# The admin socket is not used, and the container user has no home folder for it.
+control_socket_disable = True

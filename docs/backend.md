@@ -28,9 +28,11 @@ Values are not rounded before classification: 34.6 mph is Moderate. Negative or 
 
 1. Ask OSRM for alternatives. At the same time, ask its table service for the driving time through up to 90 cities beside the corridor, and four points beside its middle. That is one request for all of them.
 2. Drop alternatives that break a rule in [Routes that are ruled out](#routes-that-are-ruled-out). Accept the fastest one left, then any other that is distinct.
-3. If routes are missing, pick the city that best balances little extra time against distance from the accepted routes, and request that route. Try up to 4 cities.
-4. If still missing, try up to 2 of the points. This mostly helps short trips.
-5. If still missing, relax the limits, reconsider the rejected routes and try up to 2 more places.
+3. If routes are missing, pick the cities that best balance little extra time against distance from the accepted routes and from each other. Request one more route than is missing, up to 3.
+4. If still missing, do the same once more, now also using the four points. This mostly helps short trips.
+5. If still missing, relax the limits, reconsider the rejected routes and try once more.
+
+Several routes come from one request, because OSRM's public server allows one request a second. The request describes one long drive (origin, city, destination, origin, next city, destination), which is then cut into separate routes. A search needs 2 to 5 requests.
 
 | Limit | Standard | Relaxed |
 | --- | --- | --- |
@@ -40,7 +42,7 @@ Values are not rounded before classification: 34.6 mph is Moderate. Negative or 
 
 Shared road is measured both ways and the larger share counts, because a long route can contain nearly all of a shorter one. Routes over 1.5x the fastest time are labelled "Long detour".
 
-If three distinct routes cannot be found, the API returns an error instead of presenting near-copies as choices. Trips under 5 miles are refused.
+If three distinct routes cannot be found, the API returns an error instead of presenting near-copies as choices. Trips under 5 miles are refused, as are places more than 5 miles from any road, because OSRM would silently move them.
 
 Routes are named after the city they were sent through, or the largest city that only they pass. City data comes from Natural Earth (public domain) and covers the world. Only cities in the countries where the trip starts or ends are used.
 
@@ -67,7 +69,7 @@ OSRM does not consider either of these, so every route is checked, and the searc
 
 An arrival exactly on the hour uses that hour's value. Scoring uses sustained wind. Gusts are shown for information, and direction only drives the wind animation.
 
-Points are grouped into grid cells of about 0.1 degrees, so overlapping routes share data. Above 400 cells the grid becomes coarser, and the response reports the size used. In practice this affects only very long trips with close checkpoints: Los Angeles - New York every 10 miles uses cells of 0.4 degrees, about 28 miles.
+Points are grouped into grid cells of about 0.1 degrees, so overlapping routes share data. Above 350 cells the grid becomes coarser, and the response reports the size used. In practice this affects only very long trips with close checkpoints: Los Angeles - New York every 10 miles uses cells of 0.4 degrees, about 28 miles.
 
 Each forecast covers 14 days: a departure up to 7 days ahead, plus up to 7 days of driving. A value that is missing or impossible becomes a gap, which leads to Unknown. A changed unit, or hours out of order, is an error.
 
@@ -81,7 +83,7 @@ Routes fall into three groups, best first: complete forecast, some Unknown miles
 4. Lowest average risk, weighted by distance and excluding Unknown miles
 5. Shortest travel time
 
-Miles are compared to 0.1 and average risk to 0.01, so rounding noise cannot decide the result. If every route has No Travel miles, none is recommended.
+Miles are compared to 0.1 and average risk to 0.01, so rounding noise cannot decide the result. If every route has No Travel miles, or no route has any forecast, none is recommended.
 
 The driver sees the first difference that decided against each other route, for example "High miles: 0, against 50 on Via Dayton, Ohio", and how much longer the choice takes than the fastest route.
 
@@ -92,7 +94,8 @@ The driver sees the first difference that decided against each other route, for 
 | GET | `/api/health` | Service status |
 | GET | `/api/places?q=` | Place search, including each place's time zone |
 | POST | `/api/trips/plan` | Plan a trip |
-| GET | `/api/docs` | Interactive API reference |
+| GET | `/api/docs` | Interactive API reference, generated from the code |
+| GET | `/api/schema` | The same reference as an OpenAPI file |
 
 Request:
 
@@ -106,25 +109,30 @@ Request:
 }
 ```
 
-`departure_local` is in the origin's time zone. Departure may be from now to 7 days ahead, load from 0 to 80,000 lb.
+`departure_local` is in the origin's time zone. Departure may be from now to 7 days ahead, load from 0 to 80,000 lb. A time up to 10 minutes ago still counts as now. When clocks go forward, a skipped time is refused; when they go back, a repeated time means the first one. The interval is optional and defaults to 25.
+
+The reference describes every field. A test compares it with real answers, so the two cannot drift apart.
 
 Response, by section:
 
 | Field | Contents |
 | --- | --- |
-| `routes[]` | Name, rank, distance, duration, arrival, geometry, miles by level, average risk, checkpoints |
-| `routes[].checkpoints[]` | Mile, position, ETA, time zone, weather, level, cause, whether a load rule applied |
+| `origin`, `destination` | Name, position, time zone |
+| `routes[]` | Best first: ID, rank, name, distance, duration, arrival, line, miles by level, average risk, checkpoints |
+| `routes[].checkpoints[]` | Mile, position, ETA in UTC and local time, time zone, weather, level, causes, whether the load raised the level |
 | `recommendation` | Route ID, or null if none is safe, and the reasons |
 | `heatmap` | Grid cells, and wind, wind direction, rain, snow and risk level for 49 hours from departure |
 | `legend` | Thresholds for colours, so the frontend does not define them |
 | `weather` | Live or stale; time fetched; grid size |
 
-The heatmap uses the same hour selection and risk code as the checkpoints, so the two always agree.
+Lines are simplified to within about 60 feet and answers are compressed: Chicago - Wilmington is 58 KB.
+
+The heatmap covers the cells under the routes and one more on each side. Cells are 0.5 degrees, or larger on long trips, to keep them under 200. It uses the same hour selection and risk code as the checkpoints, but larger cells, so a checkpoint can differ slightly from the colour under it. The checkpoint is the more exact one.
 
 ## Errors
 
 ```json
-{"code": "weather_rate_limited", "message": "Weather data is busy. Try again in a minute.", "retryable": true, "request_id": "8f3c1a"}
+{"code": "weather_rate_limited", "message": "Weather data is busy. Try again in a minute.", "retryable": true, "request_id": "91a502ff44e7"}
 ```
 
 | Code | Status |
@@ -132,21 +140,25 @@ The heatmap uses the same hour selection and risk code as the checkpoints, so th
 | `invalid_input` (also lists fields) | 400 |
 | `no_route`, `not_enough_routes` | 422 |
 | `too_many_requests` | 429 |
-| `routing_unavailable`, `weather_unavailable`, `weather_rate_limited` | 503 |
+| `routing_unavailable`, `weather_unavailable`, `weather_rate_limited`, `places_unavailable` | 503 |
+| `not_found`, `method_not_allowed`, `internal_error` | 404, 405, 500 |
+
+When the time to wait is known, it is in the `Retry-After` header. Each visitor may plan 20 trips and search 60 places a minute.
 
 ## Caching
 
 | Data | Kept for |
 | --- | --- |
-| Places and routes | 24 hours |
+| Places | 24 hours, up to 2,000 searches |
+| Routes, by origin, destination and departure day | 24 hours, up to 500,000 points: about 5 trips across the country, or 25 of 700 miles |
 | Weather by grid cell | 1 hour; usable for up to 6 hours if the provider fails, and marked stale. At most 2,000 cells, oldest dropped first |
 
-If only part of a weather fetch fails, the part that arrived is kept, so a retry asks only for the rest. The same trip planned twice at the same moment is fetched once.
+If only part of a weather fetch fails, the part that arrived is kept, so a retry asks only for the rest. The same trip planned twice at the same moment is fetched once. Route searches run one at a time, because the one request a second is shared by everyone.
 
 ## Calling providers
 
 - Every call has a timeout. Temporary failures are retried once.
 - Independent calls run at the same time, within each provider's limits. OSRM's public server allows one request a second.
-- Weather is fetched 100 cells at a time, with up to 4 calls at once.
+- Weather is fetched 100 cells at a time, with up to 4 calls at once. The service refuses more than about 5 at once, even below its limit of 600 places a minute.
 - After a 429, weather calls pause until the reset time the provider gives, or for a minute if it gives none. Cached data is used meanwhile.
 - Each request has an ID that appears in its logs and error response.

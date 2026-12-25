@@ -5,7 +5,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from itertools import pairwise
 
-from planner.domain.geo import Coordinate, distance_miles, points_around, points_every
+from planner.domain.geo import Coordinate, distance_miles, points_around
 from planner.domain.routes import Route
 
 # The outlines are up to two miles off, and some highways run right beside a border. One in
@@ -63,7 +63,7 @@ class Borders:
         home = [land for land in self._lands if land.country == country]
         others = [land for land in self._lands if land.country != country]
         miles = 0.0
-        for point in points_every(route.points, 1.0):
+        for point in route.mile_points:
             if any(land.contains(point) for land in home):
                 continue
             around = points_around(point, MIN_DEPTH_MILES)

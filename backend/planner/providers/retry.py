@@ -1,10 +1,13 @@
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 
 import httpx
 
 
 def get_with_retry(
-    http: httpx.Client, url: str, params: Mapping[str, str], before: Callable[[], None]
+    http: httpx.Client,
+    url: str,
+    params: Mapping[str, str | Sequence[str]],
+    before: Callable[[], None] = lambda: None,
 ) -> httpx.Response:
     """Retry once after a temporary failure, but never after a rate limit.
 

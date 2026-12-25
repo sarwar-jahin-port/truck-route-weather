@@ -13,6 +13,19 @@ Entry format, one per reviewed piece of work:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-26 00:05: Trip API
+
+- **Done:** One request now returns a complete plan: three ranked routes with weather at each checkpoint, a recommendation, 49 hours of heatmap and the legend. Added place search with time zones, input checks, one error format, request limits, route caching and a generated API reference.
+- **Why:** The frontend needs a single answer it can show without deciding anything about risk.
+- **Changed:**
+  - Route search asks for several routes in one request, because the server allows one request a second.
+  - No route is recommended when there is no forecast at all. Before, the fastest one was.
+- **Checked:**
+  - 283 tests pass, including one for each error code and one that compares answers with the reference.
+  - Live, in the Docker image: Chicago - Wilmington took 4.1 s, and 98 ms when repeated. All 13 US trips still find three distinct routes.
+  - The first attempt sent 6 weather calls at once and the service refused some. A direct test showed that 4 at once is safe.
+- **Open:** Miami - Seattle takes 7.8 s, over the 6 s target. The free weather limit allows about three new trips a minute. Speed and limits on the hosted server are untested.
+
 ## 2026-12-25 23:40: Weather at each checkpoint
 
 - **Done:** Built the Open-Meteo client, the choice of the right forecast hour, shared grid cells, and a store that reuses recent forecasts.

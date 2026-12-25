@@ -59,7 +59,9 @@ def main() -> int:
         for checkpoint in checkpoints:
             arrival = forecasts.by_cell[grid.cell(checkpoint.position)].at(checkpoint.eta)
             stretches.append((checkpoint.represents_miles, assess(arrival.scored, LOAD_LB).level))
-        routes.append(ScoredRoute(option.name, option.route.seconds, summarize(stretches)))
+        routes.append(
+            ScoredRoute(option.name, option.name, option.route.seconds, summarize(stretches))
+        )
     ranked = rank(routes)
     for route in ranked:
         miles = {level.name: round(total) for level, total in route.risk.miles_by_level.items()}

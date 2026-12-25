@@ -18,6 +18,7 @@ class RiskSummary:
 
 @dataclass(frozen=True, slots=True)
 class ScoredRoute:
+    id: str
     name: str
     seconds: float
     risk: RiskSummary
@@ -98,6 +99,9 @@ def recommend(ranked: Sequence[ScoredRoute]) -> Recommendation:
         return Recommendation(
             None, (f"Every route has No Travel miles. {best.name} has the fewest: {miles}.",)
         )
+
+    if best.risk.average_risk is None:
+        return Recommendation(None, ("There is no forecast for any route.",))
 
     reasons = [reason for other in others if (reason := _advantage(best, other))]
     fastest = min(ranked, key=lambda route: route.seconds)
