@@ -17,7 +17,7 @@ After the initial commit, nothing is committed directly to `main` or `dev`.
 1. Branch from an up-to-date `dev`.
 2. Make one focused change, with tests and an entry in [docs/DEVLOG.md](docs/DEVLOG.md).
 3. Get it reviewed, then merge it into `dev` with a merge commit (`--no-ff`), so each feature stays visible in the history.
-4. Delete the working branch.
+4. Keep the working branch after merging, so each piece of work stays easy to find.
 5. Check `dev` on staging. When it is confirmed, merge `dev` into `main` and tag the release.
 
 An urgent production fix branches from `main` and is merged into both `main` and `dev`.
