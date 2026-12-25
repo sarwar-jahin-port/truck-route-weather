@@ -13,6 +13,16 @@ Entry format, one per reviewed piece of work:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-25 23:33: Risk rules and route ranking
+
+- **Done:** Built the risk level for a checkpoint, the summary of a route, the ranking of routes and the reasons shown to the driver.
+- **Why:** These rules decide which route is recommended, so they are kept in one place and tested on their own.
+- **Checked:**
+  - 172 automated tests pass, with values just below, on and just above every limit.
+  - 30 deliberate mistakes, such as moving a limit or swapping two ranking steps, were each caught by a test.
+  - A trial on the live forecast ranked three Chicago - Wilmington routes and explained the choice.
+- **Changed:** Unknown miles now count as Severe when routes with gaps are compared. The first design could prefer the route with the least data.
+
 ## 2026-12-25 23:25: Borders and winter closures
 
 - **Done:** Routes that leave the country without need, or use a mountain road closed for the winter, are now rejected and replaced.

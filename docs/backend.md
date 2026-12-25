@@ -20,9 +20,9 @@ Load rules raise the level further:
 | 45 to < 55 | > 30,000 lb | No Travel |
 | 35 to < 45 | > 40,000 lb | Severe |
 
-A checkpoint takes the highest of its wind, rain, snow and load levels, and records which one caused it. Rain is `rain + showers`. If any value is missing, the known values can still prove No Travel; otherwise the level is **Unknown**.
+A checkpoint takes the highest of its wind, rain, snow and load levels, and records what caused it. If several share the highest level, all are recorded. The load is a cause only when it raises the level above the wind's own. Rain is `rain + showers`. If any value is missing, the known values can still prove No Travel; otherwise the level is **Unknown**.
 
-Values are not rounded before classification: 34.6 mph is Moderate.
+Values are not rounded before classification: 34.6 mph is Moderate. Negative or unreadable values are refused, because they could otherwise pass as Low.
 
 ## Three routes
 
@@ -74,12 +74,14 @@ Points are grouped into grid cells of about 0.1 degrees, so overlapping routes s
 Routes fall into three groups, best first: complete forecast, some Unknown miles, any No Travel miles. Within a group:
 
 1. Fewest No Travel miles
-2. Fewest Severe miles
+2. Fewest Severe miles, counting Unknown miles as Severe
 3. Fewest High miles
 4. Lowest average risk, weighted by distance and excluding Unknown miles
 5. Shortest travel time
 
 Miles are compared to 0.1 and average risk to 0.01, so rounding noise cannot decide the result. If every route has No Travel miles, none is recommended.
+
+The driver sees the first difference that decided against each other route, for example "High miles: 0, against 50 on Via Dayton, Ohio", and how much longer the choice takes than the fastest route.
 
 ## API
 

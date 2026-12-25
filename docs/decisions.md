@@ -34,6 +34,8 @@ One implementation, in plain Python with no framework or network code. The front
 
 Otherwise a route could win because its bad weather is missing from the forecast. Such a route still ranks above one with No Travel miles, and carries a warning if recommended.
 
+When several routes have gaps, their Unknown miles count as Severe. Otherwise the route with the least data would look the safest.
+
 ## 9. Missing routes go through real cities
 
 The routing service rarely offers three alternatives. Going through a city beside the corridor gives natural routes with readable names. Tested on 22 trips from 32 to 3,300 miles; all gave three distinct routes. See [research.md](research.md#generating-routes-through-cities).
