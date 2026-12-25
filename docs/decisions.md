@@ -1,0 +1,31 @@
+# Design decisions
+
+Choices where the product rules leave room for interpretation, or where the obvious approach is wrong. All were made on 2026-12-25, before implementation; an entry is updated if building it proves it wrong.
+
+## 1. Routes with No Travel miles always rank last
+
+Routes are ranked by fewest Severe miles, then fewest High miles, lowest average risk and shortest time. On its own, that order could pick a route that is unsafe to drive, because No Travel miles are not counted as Severe. Routes with any No Travel miles therefore rank below all others. If every route has them, none is recommended.
+
+## 2. Boundary values take the higher risk level
+
+The risk threshold ranges share endpoints: 0.25 in/hr of rain is in both Moderate and High. The higher level is used. The exceptions are the No Travel limits for rain and snow, which apply only above the stated value: exactly 1.00 in/hr of rain and exactly 3.0 in/hr of snow are Severe, not No Travel.
+
+## 3. Rain and snow use the hour that contains the arrival
+
+Open-Meteo reports rain and snow as the total of the *preceding* hour, but wind as an instant value. For a 14:20 arrival, rain and snow come from the 15:00 value and wind from the nearest hour, 14:00.
+
+## 4. Rain includes showers
+
+Open-Meteo's `rain` excludes convective showers. The rain rate used for scoring is `rain + showers`.
+
+## 5. Missing weather is Unknown, never Low
+
+A gap in the forecast must not look like safe conditions.
+
+## 6. The heatmap shows values, not point density
+
+Common heatmap plugins add up nearby points, so colour depends on spacing and zoom. This one interpolates the weather values, so a colour always means the same severity.
+
+## 7. Risk rules exist only on the server
+
+One implementation, in plain Python with no framework or network code. The frontend displays results and never re-applies a threshold.
