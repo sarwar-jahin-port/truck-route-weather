@@ -13,6 +13,13 @@ Entry format, one per reviewed chunk:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-25 22:27: Design documents
+
+- **Done:** Wrote the product, research, architecture, backend, frontend, testing and operations documents. Added decisions 8 to 11.
+- **Why:** Agreeing on behaviour and structure is cheaper before code exists.
+- **Checked:** Links between documents, and that the diagrams parse.
+- **Open:** Routes through nearby cities and all performance targets are still unproven.
+
 ## 2026-12-25 22:15: Project setup and API research
 
 - **Done:** Evaluated routing, weather and geocoding APIs. Recorded the first design decisions. Set up the repository, this log and the [branching workflow](../CONTRIBUTING.md).

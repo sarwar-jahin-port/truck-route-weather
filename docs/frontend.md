@@ -1,0 +1,57 @@
+# Frontend
+
+React, TypeScript (strict), Vite and MapLibre GL.
+
+## Screen
+
+The map fills the screen. A panel holds the form, the recommendation and three route cards, in that order. The forecast slider sits along the bottom. On a phone the panel becomes a bottom sheet.
+
+The app opens with an example trip already shown.
+
+## Main flow
+
+1. Choose origin and destination from search results.
+2. Set departure, load and checkpoint spacing (default 25 miles).
+3. Read the recommendation and why it was chosen.
+4. Compare cards: miles at each risk level, average risk, distance, time and arrival.
+5. Select a route to highlight it, and a checkpoint for its ETA, weather and cause.
+6. Move the slider to see the weather develop.
+
+## States
+
+| State | Behaviour |
+| --- | --- |
+| Loading | The form stays usable; progress is announced |
+| Invalid input | Message beside the field |
+| Provider failure | Plain explanation and a retry button; the previous result stays |
+| Stale weather | Banner with the data's age |
+| Saved example | Labelled "Saved example, not live" |
+| All routes No Travel | Prominent warning; no route marked as recommended |
+| Unknown weather | Shown as Unknown, never as Low |
+
+## State
+
+- **Server data:** TanStack Query.
+- **Form and selection:** local React state.
+- **Slider hour:** kept outside the React tree that renders the cards, so dragging it does not re-render them.
+
+API types are generated from the backend's OpenAPI schema. There is no risk logic here.
+
+## Heatmap
+
+1. All 49 hourly frames arrive with the plan.
+2. When a plan loads, calculate once how each canvas pixel blends nearby grid cells, and fade pixels far from any route.
+3. For each slider position, recolour the canvas from those saved weights.
+4. Draw at most once per display frame, using `requestAnimationFrame`.
+
+Weather is known only along the routes, so the fade shows where the data ends. Users can switch between overall risk, wind, rain and snow. The slider starts at departure and always shows the date and time; a truck marker shows the position at that hour.
+
+## Visual rules
+
+- Colour always has a label or icon with it, and the risk scale is colour-blind safe.
+- One risk scale is used on the map, cards and legend.
+- The recommended route is the most prominent. Others stay visible.
+
+## Accessibility
+
+Every control works by keyboard, including the slider. Checkpoints are also available as a list, because map markers are hard to reach with a keyboard or screen reader. Animation respects the reduced-motion setting.
