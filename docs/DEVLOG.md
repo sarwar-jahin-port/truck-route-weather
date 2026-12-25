@@ -13,6 +13,22 @@ Entry format, one per reviewed piece of work:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-26 01:47: Planner interface
+
+- **Done:** Trip form with place search, recommendation, route cards, checkpoint list, map, and the loading, error, stale and No Travel states.
+- **Why:** This is the first part a driver can use.
+- **Decided:**
+  - The recommendation is drawn as a highway guide sign, because drivers read those at a glance.
+  - On phones the map stays visible above the panel, instead of a sheet that has to be dragged.
+  - API types are generated, and the checks fail when they are out of date.
+- **Checked:**
+  - Planned trips through a real storm forecast over Donner Pass, and Chicago - Wilmington, on desktop and phone sizes. The storm trip showed all five risk levels.
+  - 51 frontend tests pass. Five deliberate mistakes in the code were all caught.
+  - An accessibility scan found no violations. See [testing.md](testing.md#planner-interface).
+- **Open:**
+  - Not checked on staging, a real phone or a screen reader.
+  - A checkpoint list is long on trips over 1,000 miles with 10-mile spacing.
+
 ## 2026-12-26 01:31: Honest waiting times and free hosting
 
 - **Done:** The weather limit message now gives the real wait. After a refusal the API tries again within 5 minutes instead of up to an hour.

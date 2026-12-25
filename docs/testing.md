@@ -58,3 +58,16 @@ Production should have at least 0.5.
 | Miami - Seattle | over 16 s | 2.1 s |
 
 This is faster than the local simulation, but over the 6 s target. The first Miami - Seattle attempt spent 16.4 s and was then refused by the weather limit, after three other new trips in the same minute. A minute later it finished in 7.8 s, using the routes already found.
+
+### Planner interface
+
+Checked on 2026-12-26 with live data, in Chromium, at 1440 x 900, 375 x 812 and 812 x 375.
+
+| Check | Result |
+| --- | --- |
+| Accessibility scan (axe, WCAG 2.2 AA) of a planned trip | No violations |
+| Text contrast, calculated | At least 4.9:1 |
+| Controls under 24 pixels tall on a phone | None |
+| Compressed code | 85 KB, then 270 KB for the map and 143 KB for its background worker |
+
+Not checked: other browsers, a real phone, and a screen reader.

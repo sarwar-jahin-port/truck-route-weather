@@ -4,9 +4,11 @@ React, TypeScript (strict), Vite, MapLibre GL and Three.js.
 
 ## Screen
 
-The map fills the screen. A panel holds the form, the recommendation and three route cards, in that order. The forecast slider sits along the bottom. On a phone the panel becomes a bottom sheet.
+The map fills the screen beside a panel, which holds the form, the recommendation, three route cards and the checkpoints of the selected route, in that order. The forecast slider sits along the bottom. On a phone the map stays visible above the panel.
 
-The app opens with a real trip, planned live, so there is a result before anything is typed.
+After a trip is planned, the form shrinks to one summary with a "Change trip" button, so the answer comes first. On a phone it starts that way.
+
+The app opens with a real trip, planned live, so there is a result before anything is typed. It is Sacramento - Reno: short enough to plan quickly, over a mountain pass, and with three clearly different routes.
 
 ## Main flow
 
@@ -34,7 +36,18 @@ The app opens with a real trip, planned live, so there is a result before anythi
 - **Form and selection:** local React state.
 - **Slider hour:** kept outside the React tree that renders the cards, so dragging it does not re-render them.
 
-API types are generated from the backend's OpenAPI schema. There is no risk logic here.
+There is no risk logic here. The map and cards colour the road halfway from each checkpoint to the next, which is how the API counts miles, and a test compares the two.
+
+## API types
+
+The types in `src/api/schema.ts` are generated from the API's schema. After changing the API, run this in `frontend`, with `UV_ENV_FILE=.env` set as in the [README](../README.md):
+
+```bash
+uv run --directory ../backend python manage.py spectacular --format openapi-json > src/api/openapi.json
+npm run api:types
+```
+
+The automated checks fail if either file is out of date.
 
 ## Heatmap
 
@@ -65,7 +78,8 @@ The 3D view adds to the 2D map and uses the same data.
 ## Visual rules
 
 - Colour always has a label or icon with it, and the risk scale is colour-blind safe.
-- One risk scale is used on the map, cards and legend.
+- One risk scale is used on the map, cards and legend. It runs from blue through yellow to dark red.
+- The recommendation looks like a green highway guide sign, and like a yellow warning sign when no route is safe. The font, Overpass, comes from US road signs.
 - The map credits OpenStreetMap and the other data sources.
 - The recommended route is the most prominent. Others stay visible.
 

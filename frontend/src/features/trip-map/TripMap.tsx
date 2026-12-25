@@ -1,0 +1,326 @@
+import 'maplibre-gl/dist/maplibre-gl.css'
+
+import type { FeatureCollection } from 'geojson'
+import {
+  AttributionControl,
+  LngLatBounds,
+  Map as MapLibreMap,
+  Marker,
+  NavigationControl,
+  Popup,
+  setWorkerUrl,
+  type ExpressionSpecification,
+  type GeoJSONSource,
+} from 'maplibre-gl'
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+
+import type { Plan } from '../../api/types'
+import { formatTime } from '../../lib/format'
+import { describeCauses, LEVEL_ORDER, LEVELS } from '../../lib/risk'
+import { labelPositions, linesByLevel } from './geometry'
+
+setWorkerUrl(workerUrl)
+
+const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron'
+const CREDITS =
+  'Routes <a href="https://project-osrm.org/">OSRM</a> | Weather <a href="https://open-meteo.com/">Open-Meteo</a> | Places <a href="https://photon.komoot.io/">Photon</a>, <a href="https://www.geonames.org/">GeoNames</a>'
+const INK = '#14211c'
+const TAP_REACH_PX = 10
+const SMALL_MAP_PX = 640
+const CREDITS_MS = 6000
+const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
+
+const LEVEL_COLOR = [
+  'match',
+  ['get', 'level'],
+  ...LEVEL_ORDER.flatMap((level) => [level, LEVELS[level].color]),
+  LEVELS.unknown.color,
+] as unknown as ExpressionSpecification
+
+interface Props {
+  plan: Plan | null
+  routeId: string | null
+  checkpoint: number | null
+  onSelectRoute: (id: string) => void
+  onSelectCheckpoint: (index: number | null) => void
+}
+
+export default function TripMap(props: Props) {
+  const { plan, routeId, checkpoint } = props
+  const container = useRef<HTMLDivElement>(null)
+  const [map, setMap] = useState<MapLibreMap | null>(null)
+  const [hasFailed, setHasFailed] = useState(false)
+
+  const onTap = useEffectEvent((source: string, id: string | number | undefined) => {
+    if (source === 'checkpoints') props.onSelectCheckpoint(Number(id))
+    else if (id !== undefined) props.onSelectRoute(String(id))
+  })
+
+  useEffect(() => {
+    if (!container.current) return
+    let created: MapLibreMap
+    try {
+      created = new MapLibreMap({
+        container: container.current,
+        style: STYLE_URL,
+        center: [-96, 39],
+        zoom: 3,
+        attributionControl: false,
+        dragRotate: false,
+        pitchWithRotate: false,
+        touchPitch: false,
+      })
+    } catch {
+      // This browser cannot draw the map. The lists beside it hold the same facts.
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- known only after trying
+      setHasFailed(true)
+      return
+    }
+    created.touchZoomRotate.disableRotation()
+    created.addControl(new NavigationControl({ showCompass: false }), 'top-right')
+    created.addControl(new AttributionControl({ compact: true, customAttribution: CREDITS }))
+    created.on('load', () => {
+      addLayers(created)
+      setMap(created)
+    })
+    let hasStyle = false
+    created.on('style.load', () => (hasStyle = true))
+    created.on('error', () => {
+      // A missing tile is not worth a message, but without its style there is no map at all.
+      if (!hasStyle) setHasFailed(true)
+    })
+    created.on('click', ({ point }) => {
+      const [hit] = created.queryRenderedFeatures(
+        [
+          [point.x - TAP_REACH_PX, point.y - TAP_REACH_PX],
+          [point.x + TAP_REACH_PX, point.y + TAP_REACH_PX],
+        ],
+        { layers: ['checkpoints', 'other-routes'] },
+      )
+      if (hit) onTap(hit.source, hit.properties.id as string | number)
+    })
+    for (const layer of ['checkpoints', 'other-routes']) {
+      created.on('mouseenter', layer, () => (created.getCanvas().style.cursor = 'pointer'))
+      created.on('mouseleave', layer, () => (created.getCanvas().style.cursor = ''))
+    }
+    // On a small map the open credits would cover the routes. They stay one tap away.
+    const hideCredits = setTimeout(() => {
+      if (created.getContainer().clientWidth > SMALL_MAP_PX) return
+      const credits = created.getContainer().querySelector('.maplibregl-ctrl-attrib')
+      credits?.removeAttribute('open')
+      credits?.classList.remove('maplibregl-compact-show')
+    }, CREDITS_MS)
+    return () => {
+      clearTimeout(hideCredits)
+      created.remove()
+      setMap(null)
+    }
+  }, [])
+
+  // Show the whole trip when a new plan arrives.
+  useEffect(() => {
+    if (!map || !plan) return
+    const bounds = new LngLatBounds()
+    for (const route of plan.routes) {
+      for (const [lon, lat] of route.line) bounds.extend([lon ?? 0, lat ?? 0])
+    }
+    map.fitBounds(bounds, {
+      // The zoom buttons are on the right.
+      padding:
+        map.getContainer().clientWidth > SMALL_MAP_PX
+          ? 56
+          : { top: 32, bottom: 32, left: 32, right: 64 },
+      maxZoom: 11,
+    })
+
+    const ends = [
+      { place: plan.origin, name: 'A' },
+      { place: plan.destination, name: 'B' },
+    ].map(({ place, name }) =>
+      new Marker({ element: marker('end-marker', name) })
+        .setLngLat([place.lon, place.lat])
+        .addTo(map),
+    )
+    return () => {
+      for (const end of ends) end.remove()
+    }
+  }, [map, plan])
+
+  useEffect(() => {
+    if (!map || !plan) return
+    const selected = plan.routes.find(({ id }) => id === routeId)
+    setData(map, 'other-routes', {
+      type: 'FeatureCollection',
+      features: plan.routes
+        .filter((route) => route !== selected)
+        .map(({ id, line }) => ({
+          type: 'Feature',
+          properties: { id },
+          geometry: { type: 'LineString', coordinates: line },
+        })),
+    })
+    setData(map, 'selected-route', selected ? linesByLevel(selected) : EMPTY)
+
+    const places = labelPositions(plan.routes)
+    const shields = plan.routes.map((route, index) => {
+      const element = marker('shield', String(route.rank))
+      element.dataset.selected = String(route === selected)
+      element.addEventListener('click', (event) => {
+        event.stopPropagation()
+        onTap('other-routes', route.id)
+      })
+      // Beside the selected route, where it would otherwise hide a checkpoint.
+      return new Marker({ element, offset: route === selected ? [0, -26] : [0, 0] })
+        .setLngLat(places[index] ?? [0, 0])
+        .addTo(map)
+    })
+    return () => {
+      for (const shield of shields) shield.remove()
+    }
+  }, [map, plan, routeId])
+
+  useEffect(() => {
+    if (!map || !plan) return
+    const checkpoints = plan.routes.find(({ id }) => id === routeId)?.checkpoints ?? []
+    setData(map, 'checkpoints', {
+      type: 'FeatureCollection',
+      features: checkpoints.map(({ lat, lon, level }, id) => ({
+        type: 'Feature',
+        properties: {
+          id,
+          level,
+          letter: LEVELS[level].letter,
+          textColor: LEVELS[level].textColor,
+          selected: id === checkpoint,
+        },
+        geometry: { type: 'Point', coordinates: [lon, lat] },
+      })),
+    })
+
+    const chosen = checkpoint === null ? undefined : checkpoints[checkpoint]
+    if (!chosen) return
+    const text = document.createElement('p')
+    const title = document.createElement('b')
+    title.textContent = `Mile ${String(Math.round(chosen.mile))}: ${LEVELS[chosen.level].name}`
+    const cause = describeCauses(chosen)
+    text.append(
+      title,
+      formatTime(chosen.eta, chosen.time_zone),
+      cause && `, ${cause.toLowerCase()}`,
+    )
+    const popup = new Popup({ closeButton: false, closeOnClick: false, offset: 14 })
+      .setLngLat([chosen.lon, chosen.lat])
+      .setDOMContent(text)
+      .addTo(map)
+    if (!map.getBounds().contains([chosen.lon, chosen.lat]))
+      map.easeTo({ center: [chosen.lon, chosen.lat] })
+    return () => {
+      popup.remove()
+    }
+  }, [map, plan, routeId, checkpoint])
+
+  return (
+    <>
+      <div ref={container} className="map" data-ready={map !== null} />
+      {hasFailed && (
+        <p className="map-failure" role="status">
+          The map cannot be shown. The routes and checkpoints are listed beside it.
+        </p>
+      )}
+    </>
+  )
+}
+
+function marker(className: string, text: string): HTMLDivElement {
+  const element = document.createElement('div')
+  element.className = className
+  element.textContent = text
+  return element
+}
+
+function setData(map: MapLibreMap, source: string, data: FeatureCollection) {
+  void map.getSource<GeoJSONSource>(source)?.setData(data)
+}
+
+function addLayers(map: MapLibreMap) {
+  for (const id of ['other-routes', 'selected-route', 'checkpoints']) {
+    map.addSource(id, { type: 'geojson', data: EMPTY })
+  }
+  const firstLabel = map.getStyle().layers.find(({ type }) => type === 'symbol')?.id
+  const layout = { 'line-cap': 'round', 'line-join': 'round' } as const
+
+  map.addLayer(
+    {
+      id: 'other-routes-edge',
+      type: 'line',
+      source: 'other-routes',
+      layout,
+      paint: { 'line-color': '#ffffff', 'line-width': 7 },
+    },
+    firstLabel,
+  )
+  map.addLayer(
+    {
+      id: 'other-routes',
+      type: 'line',
+      source: 'other-routes',
+      layout,
+      paint: { 'line-color': '#6f7f80', 'line-width': 4 },
+    },
+    firstLabel,
+  )
+  map.addLayer(
+    {
+      id: 'selected-route-edge',
+      type: 'line',
+      source: 'selected-route',
+      layout,
+      paint: { 'line-color': INK, 'line-width': 10 },
+    },
+    firstLabel,
+  )
+  map.addLayer(
+    {
+      id: 'selected-route',
+      type: 'line',
+      source: 'selected-route',
+      layout: { 'line-join': 'round' },
+      paint: { 'line-color': LEVEL_COLOR, 'line-width': 6 },
+    },
+    firstLabel,
+  )
+  const isSelected: ExpressionSpecification = ['boolean', ['get', 'selected'], false]
+  map.addLayer({
+    id: 'checkpoints',
+    type: 'circle',
+    source: 'checkpoints',
+    paint: {
+      'circle-color': LEVEL_COLOR,
+      'circle-stroke-color': ['case', isSelected, INK, '#ffffff'],
+      'circle-stroke-width': ['case', isSelected, 4, 2],
+      'circle-radius': [
+        'interpolate',
+        ['linear'],
+        ['zoom'],
+        5,
+        ['case', isSelected, 9, 4],
+        8,
+        ['case', isSelected, 11, 10],
+      ],
+    },
+  })
+  map.addLayer({
+    id: 'checkpoint-letters',
+    type: 'symbol',
+    source: 'checkpoints',
+    minzoom: 7,
+    layout: {
+      'text-field': ['get', 'letter'],
+      'text-font': ['Noto Sans Bold'],
+      'text-size': 12,
+      'text-allow-overlap': true,
+    },
+    paint: { 'text-color': ['get', 'textColor'] },
+  })
+}
