@@ -9,6 +9,7 @@ from planner.domain.geo import Coordinate
 from planner.domain.routes import Route
 from planner.providers.errors import NoRouteFound, RoutingUnavailable
 from planner.providers.rate_limit import RateLimiter
+from planner.providers.retry import get_with_retry
 
 METERS_PER_MILE = 1609.344
 
@@ -60,7 +61,12 @@ class OsrmClient:
         self, service: str, places: Sequence[Coordinate], params: dict[str, str]
     ) -> dict[str, Any]:
         path = ";".join(f"{place.lon:.6f},{place.lat:.6f}" for place in places)
-        response = self._send(f"/{service}/v1/driving/{path}", params)
+        try:
+            response = get_with_retry(
+                self._http, f"/{service}/v1/driving/{path}", params, self._limiter.wait
+            )
+        except httpx.TransportError as error:
+            raise RoutingUnavailable("The routing service did not respond.") from error
         try:
             body = response.json()
             code = body["code"]
@@ -74,20 +80,6 @@ class OsrmClient:
             raise RoutingUnavailable(f"The routing service answered {code}.")
         result: dict[str, Any] = body
         return result
-
-    def _send(self, url: str, params: dict[str, str]) -> httpx.Response:
-        """Retry once after a temporary failure, but never after a rate limit."""
-        for attempt in (1, 2):
-            self._limiter.wait()
-            try:
-                response = self._http.get(url, params=params)
-            except httpx.TransportError as error:
-                if attempt == 2:
-                    raise RoutingUnavailable("The routing service did not respond.") from error
-                continue
-            if response.status_code < 500 or attempt == 2:
-                return response
-        raise AssertionError("unreachable")
 
 
 def _parse_route(raw: dict[str, Any]) -> Route:

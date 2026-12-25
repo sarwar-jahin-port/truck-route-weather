@@ -8,3 +8,15 @@ class RoutingUnavailable(ProviderError):
 
 class NoRouteFound(ProviderError):
     """No road connects the places."""
+
+
+class WeatherUnavailable(ProviderError):
+    """The weather service failed, and trying again later may work."""
+
+
+class WeatherRateLimited(WeatherUnavailable):
+    """The weather service refuses more calls for now."""
+
+    def __init__(self, retry_after_seconds: float) -> None:
+        super().__init__("The weather service is busy.")
+        self.retry_after_seconds = retry_after_seconds

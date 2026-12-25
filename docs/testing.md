@@ -20,7 +20,7 @@
 
 ## Automated checks
 
-Each push runs Ruff, mypy, pytest, ESLint, Prettier, TypeScript, Vitest and a production build, and starts the API's Docker image. Automated tests never call live services. A separate script, run by hand, checks the real ones.
+Each push runs Ruff, mypy, pytest, ESLint, Prettier, TypeScript, Vitest and a production build, and starts the API's Docker image. Automated tests never call live services. Two separate scripts, run by hand, check the real ones: `scripts.check_live_routes` and `scripts.check_live_weather`.
 
 ## Measured results
 

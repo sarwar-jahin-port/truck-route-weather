@@ -52,7 +52,8 @@ The terms also require the app to identify itself and credit OpenStreetMap.
 **Open-Meteo** (chosen): no key, hourly forecasts up to 16 days, many locations in one request.
 
 - 300 locations in one request took about 2 s.
-- After roughly 770 locations in quick succession, a request was refused with HTTP 429. The [free limit](https://open-meteo.com/en/terms) is 600 calls a minute, so locations appear to count individually.
+- After roughly 770 locations in quick succession, a request was refused with HTTP 429. The [free limit](https://open-meteo.com/en/terms) is 600 calls a minute, and the response headers confirm that each location counts as one call. They also give the time the limit resets.
+- 14 days is the longest forecast that costs one call per location. All fields had values for the whole period in 10 places on four continents.
 - Open-Meteo warns that shared hosting providers may be limited sooner.
 - With `precipitation_unit=inch`, snowfall is returned in inches, not centimetres.
 - Rain, showers and snow are totals for the [preceding hour](https://open-meteo.com/en/docs). Wind is an instant value.

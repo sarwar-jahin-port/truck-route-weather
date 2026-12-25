@@ -13,6 +13,18 @@ Entry format, one per reviewed piece of work:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-25 23:40: Weather at each checkpoint
+
+- **Done:** Built the Open-Meteo client, the choice of the right forecast hour, shared grid cells, and a store that reuses recent forecasts.
+- **Why:** Every checkpoint needs the weather for its own arrival time, within a free limit of 600 places a minute.
+- **Checked:**
+  - 214 automated tests pass, covering gaps, changed units, timeouts, rate limits and old forecasts.
+  - Los Angeles - New York every 10 miles, leaving in 7 days, needs 319 cells and 1.6 s, with no gaps.
+  - 102 arrival times in three time zones match the forecast table published for the local time.
+  - After a real refusal by the service, no call was made until the limit reset, and then only the missing cells were fetched.
+- **Open:** One early test request returned an error that was not recorded. It has not happened again.
+- **Open:** During a full outage, each request waits for the timeout twice before old data is used. The timeout is set in phase 5.
+
 ## 2026-12-25 23:33: Risk rules and route ranking
 
 - **Done:** Built the risk level for a checkpoint, the summary of a route, the ranking of routes and the reasons shown to the driver.
