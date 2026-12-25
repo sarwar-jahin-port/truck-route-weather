@@ -13,6 +13,16 @@ Entry format, one per reviewed piece of work:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-25 22:48: Foundation
+
+- **Done:** Set up the Django API with a health check, the React app that shows whether the API is reachable, their checks, the API's Docker image and GitHub Actions.
+- **Why:** Every later phase needs a running base where mistakes are caught automatically.
+- **Checked:**
+  - All backend and frontend checks pass locally.
+  - The image runs as a non-root user, answers the health check, rejects unknown hosts and refuses to start without a secret key.
+  - In a browser, the page connects to the API, explains an outage and recovers.
+- **Open:** GitHub Actions has not run yet. TypeScript stays on 6.0 because typescript-eslint does not support 7 yet.
+
 ## 2026-12-25 22:40: Implementation plan
 
 - **Done:** Wrote the phase-by-phase [implementation plan](implementation-plan.md). Changed the workflow to one lasting branch per area of work.
