@@ -8,6 +8,7 @@ dependencies = [
     "django-cors-headers>=4.9.0",
     "djangorestframework>=3.18.3",
     "gunicorn>=27.0.1",
+    "httpx>=0.29.0",
 ]
 
 [tool.uv]
@@ -38,6 +39,7 @@ addopts = "--strict-markers"
 dev = [
     "django-stubs[compatible-mypy]>=6.1.4",
     "djangorestframework-stubs[compatible-mypy]>=3.18.2",
+    "hypothesis>=6.179.0",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "pytest-django>=4.14.0",

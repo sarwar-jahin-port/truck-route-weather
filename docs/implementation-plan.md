@@ -8,7 +8,7 @@ The order of work, and what "finished" means for each phase. This is a working p
 | --- | --- | --- | --- |
 | 0. Design | Agreed documents | `chore/design-docs` | Done |
 | 1. Foundation | Empty backend and frontend that run and are checked automatically | `chore/foundation` | Done |
-| 2. Routes | Three distinct routes with checkpoints and ETAs | `feature/route-planning` | Not started |
+| 2. Routes | Three distinct routes with checkpoints and ETAs | `feature/route-planning` | Done |
 | 3. Risk | Risk levels and route ranking | `feature/risk-engine` | Not started |
 | 4. Weather | Forecast for any checkpoint and hour | `feature/weather-data` | Not started |
 | 5. Trip API | One request returns a complete plan | `feature/trip-api` | Not started |
@@ -78,8 +78,9 @@ A phase starts only when the previous one is merged and the next is agreed.
 1. Place search with time zones.
 2. Trip planning service joining phases 2 to 4.
 3. Input validation, error codes and request throttling.
-4. Heatmap frames and legend in the response.
-5. API reference generated from the code.
+4. Route caching, and a way to bring slow route searches within the target time.
+5. Heatmap frames and legend in the response.
+6. API reference generated from the code.
 
 **Finished when:** a real trip returns the full documented response within the [target time](product.md#quality-goals), and each error code has a test.
 
@@ -164,3 +165,4 @@ Drop phase 11 first, then phase 10. Phases 1 to 9 and 12 are never dropped.
 | Date | Change | Reason |
 | --- | --- | --- |
 | 2026-12-25 | First version | |
+| 2026-12-25 | Phase 5 also covers route search time | Some searches take up to 8 s; the target for a whole plan is 6 s |

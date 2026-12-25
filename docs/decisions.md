@@ -36,7 +36,7 @@ Otherwise a route could win because its bad weather is missing from the forecast
 
 ## 9. Missing routes go through real cities
 
-The routing service rarely offers three alternatives. Going through a city beside the corridor should give natural routes with readable names. To be confirmed by testing.
+The routing service rarely offers three alternatives. Going through a city beside the corridor gives natural routes with readable names. Tested on 22 trips from 32 to 3,300 miles; all gave three distinct routes. See [research.md](research.md#generating-routes-through-cities).
 
 ## 10. The slider starts at departure
 

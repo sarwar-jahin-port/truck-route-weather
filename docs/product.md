@@ -54,7 +54,7 @@ These are targets. Measured results will be recorded in [testing.md](testing.md)
 ## Out of scope
 
 - Accounts and saved trips
-- Live traffic, road closures and turn-by-turn navigation
+- Live traffic, live road closures and turn-by-turn navigation
 - Low bridges, truck restrictions and hazmat routing
 - Required driver rest. Trips over 11 driving hours show a notice that ETAs assume continuous driving.
 - Operating cost comparison
