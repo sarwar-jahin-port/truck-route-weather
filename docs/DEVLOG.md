@@ -4,7 +4,7 @@ What was done, why, and how it was checked. Newest entry first. Times are Asia/D
 Design choices are explained in [decisions.md](decisions.md).
 
 <!--
-Entry format, one per reviewed chunk:
+Entry format, one per reviewed piece of work:
 
 ## YYYY-MM-DD HH:MM: Title
 - **Done:**
@@ -12,6 +12,13 @@ Entry format, one per reviewed chunk:
 - **Checked:** what was run and the result, including failures
 - **Open:** known gaps or follow-ups
 -->
+
+## 2026-12-25 22:40: Implementation plan
+
+- **Done:** Wrote the phase-by-phase [implementation plan](implementation-plan.md). Changed the workflow to one lasting branch per area of work.
+- **Why:** Each phase needs a clear finish line. Fewer, longer-lived branches keep related work together.
+- **Checked:** Links between documents, and that every requirement belongs to a phase.
+- **Open:** Phase 2 may change if routes through nearby cities do not work well.
 
 ## 2026-12-25 22:33: 3D view and scope refinement
 

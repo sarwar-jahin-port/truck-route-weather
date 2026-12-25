@@ -11,6 +11,7 @@ Start with the product document, then architecture. The rest is reference.
 | [frontend.md](frontend.md) | What does the user see, and how does it stay fast? |
 | [testing.md](testing.md) | How do we prove it is correct? |
 | [operations.md](operations.md) | How is it configured, deployed and kept running? |
+| [implementation-plan.md](implementation-plan.md) | What do we build next, and when is each phase finished? |
 | [decisions.md](decisions.md) | Why is it this way? |
 | [DEVLOG.md](DEVLOG.md) | What happened, and when? |
 
