@@ -18,6 +18,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Plan } from '../../api/types'
 import { formatTime } from '../../lib/format'
 import { describeCauses, LEVEL_ORDER, LEVELS } from '../../lib/risk'
+import { ForecastSlider } from '../forecast-slider/ForecastSlider'
 import { labelPositions, linesByLevel } from './geometry'
 
 setWorkerUrl(workerUrl)
@@ -228,6 +229,7 @@ export default function TripMap(props: Props) {
           The map cannot be shown. The routes and checkpoints are listed beside it.
         </p>
       )}
+      <ForecastSlider map={map} plan={plan} routeId={routeId} checkpoint={checkpoint} />
     </>
   )
 }

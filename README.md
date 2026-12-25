@@ -38,7 +38,7 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy . && uv run p
 In `frontend`:
 
 ```bash
-npm run lint && npm run format:check && npm run typecheck && npm test && npm run build
+npm run lint && npm run format:check && npm run typecheck && npm test && npm run build && npm run test:browser
 ```
 
 GitHub Actions runs the same checks on every push, and also builds and starts the API's Docker image.

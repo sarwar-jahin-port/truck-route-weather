@@ -17,15 +17,25 @@ function arc([lonA, latA]: Pair, [lonB, latB]: Pair): number {
   return 2 * Math.asin(Math.sqrt(a))
 }
 
-/** The route's line, cut where the risk level changes. */
-export function linesByLevel(route: Route): FeatureCollection<LineString, { level: Level }> {
+/** How far along the line each of its points is, and how much of that is one mile of road. */
+function measure(route: Route): { at: number[]; perMile: number } {
   const line = route.line as Pair[]
   const at = [0]
   for (let i = 1; i < line.length; i++) {
     at.push((at[i - 1] ?? 0) + arc(line[i - 1] as Pair, line[i] as Pair))
   }
   // The line is simplified, so it is slightly shorter than the road.
-  const perMile = (at.at(-1) ?? 0) / route.distance_miles
+  return { at, perMile: (at.at(-1) ?? 0) / route.distance_miles }
+}
+
+function between(from: Pair, to: Pair, part: number): Pair {
+  return [from[0] + (to[0] - from[0]) * part, from[1] + (to[1] - from[1]) * part]
+}
+
+/** The route's line, cut where the risk level changes. */
+export function linesByLevel(route: Route): FeatureCollection<LineString, { level: Level }> {
+  const line = route.line as Pair[]
+  const { at, perMile } = measure(route)
 
   let next = 1
   let start = line[0] as Pair
@@ -38,7 +48,7 @@ export function linesByLevel(route: Route): FeatureCollection<LineString, { leve
       const to = line[next] as Pair
       const length = (at[next] ?? 0) - (at[next - 1] ?? 0)
       const part = length ? Math.min(1, (end - (at[next - 1] ?? 0)) / length) : 1
-      start = [from[0] + (to[0] - from[0]) * part, from[1] + (to[1] - from[1]) * part]
+      start = between(from, to, part)
       coordinates.push(start)
       return {
         type: 'Feature',
@@ -48,6 +58,45 @@ export function linesByLevel(route: Route): FeatureCollection<LineString, { leve
     },
   )
   return { type: 'FeatureCollection', features }
+}
+
+export interface Truck {
+  mile: number
+  position: Pair
+  hasArrived: boolean
+}
+
+/** Where the truck is at a moment, from the arrival times at the checkpoints around it. */
+export function truckAt(route: Route, moment: string): Truck {
+  const time = Date.parse(moment)
+  const { checkpoints, line } = route
+  const after = checkpoints.findIndex(({ eta }) => Date.parse(eta) > time)
+  if (after === -1)
+    return { mile: route.distance_miles, position: line.at(-1) as Pair, hasArrived: true }
+  const next = checkpoints[after]
+  const last = checkpoints[after - 1]
+  if (!last || !next) return { mile: 0, position: line[0] as Pair, hasArrived: false }
+
+  const from = Date.parse(last.eta)
+  const part = (time - from) / (Date.parse(next.eta) - from)
+  const mile = last.mile + (next.mile - last.mile) * part
+
+  const { at, perMile } = measure(route)
+  const target = mile * perMile
+  const end = Math.max(
+    1,
+    at.findIndex((distance) => distance >= target),
+  )
+  const length = (at[end] ?? 0) - (at[end - 1] ?? 0)
+  return {
+    mile,
+    position: between(
+      line[end - 1] as Pair,
+      line[end] as Pair,
+      length ? (target - (at[end - 1] ?? 0)) / length : 0,
+    ),
+    hasArrived: false,
+  }
 }
 
 const SAMPLES = 80

@@ -9,7 +9,6 @@ import { RiskRules } from './features/route-comparison/RiskRules'
 import { RouteCard } from './features/route-comparison/RouteCard'
 import { formatLocal, nextDeparture } from './features/trip-form/departure'
 import { TripForm } from './features/trip-form/TripForm'
-import { Legend } from './features/trip-map/Legend'
 import { formatAge } from './lib/format'
 
 // The map library is large, so the form and the plan do not wait for it.
@@ -202,7 +201,6 @@ export function App() {
             }}
           />
         </Suspense>
-        <Legend />
       </section>
     </div>
   )

@@ -70,7 +70,7 @@ summary {
 
 .app {
   display: grid;
-  grid-template: 'map' 38dvh 'panel' minmax(0, 1fr) / minmax(0, 1fr);
+  grid-template: 'map' 50dvh 'panel' minmax(0, 1fr) / minmax(0, 1fr);
   height: 100dvh;
 }
 
@@ -93,14 +93,13 @@ summary {
 .map-area {
   grid-area: map;
   position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   background: #e4e9e7;
 }
 
-/* More specific than the map library, which sets its own position. */
 .map-area .map {
   font: inherit;
-  position: absolute;
-  inset: 0;
 }
 
 @media (min-width: 720px) {
@@ -264,42 +263,43 @@ footer {
   border: 0;
 }
 
-.interval div {
+.segments {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   border: 1px solid var(--edge);
   border-radius: var(--radius);
 }
 
-.interval label {
+.segments label {
   position: relative;
   text-align: center;
 }
 
-.interval label + label {
+.segments label + label {
   border-left: 1px solid var(--edge);
 }
 
-.interval input {
+.segments input {
   position: absolute;
   inset: 0;
   opacity: 0;
   cursor: pointer;
 }
 
-.interval span {
+.segments span {
   display: block;
   padding: 9px 0;
   border-radius: 6px;
 }
 
-.interval input:checked + span {
+.segments input:checked + span {
   background: var(--ink);
   color: #fff;
   font-weight: 650;
 }
 
-.interval input:focus-visible + span {
+.segments input:focus-visible + span {
   outline: 3px solid #1a56c4;
   outline-offset: 2px;
 }
@@ -724,7 +724,7 @@ dd {
   position: absolute;
   left: 8px;
   top: 8px;
-  display: none;
+  display: flex;
   flex-wrap: wrap;
   gap: 2px 12px;
   max-width: calc(100% - 56px);
@@ -732,6 +732,105 @@ dd {
   border-radius: var(--radius);
   background: rgb(255 255 255 / 94%);
   font-size: 0.8125rem;
+}
+
+.legend-limit {
+  color: var(--ink-soft);
+}
+
+/* A small map has room for the letters only. The cards beside it name them. */
+@media (max-width: 899px) {
+  .legend {
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .legend-name,
+  .legend-limit {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* The bar under the map that moves the weather through time. */
+
+.forecast {
+  grid-row: 2;
+  display: grid;
+  grid-template: 'play time' auto 'play range' auto 'layers layers' auto / 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 12px;
+  padding: 8px 16px;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+}
+
+.forecast p {
+  grid-area: time;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.forecast p span {
+  color: var(--ink-soft);
+}
+
+.forecast input[type='range'] {
+  grid-area: range;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  accent-color: var(--sign);
+  cursor: pointer;
+}
+
+.forecast .segments {
+  grid-area: layers;
+}
+
+.play {
+  grid-area: play;
+  width: 44px;
+  height: 44px;
+  padding: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sign);
+}
+
+.play:hover {
+  background: var(--sign-dark);
+}
+
+.play:disabled {
+  background: var(--ink-soft);
+}
+
+.play svg {
+  display: block;
+  fill: #fff;
+}
+
+.truck {
+  width: 34px;
+  height: 34px;
+  padding: 5px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.truck svg {
+  display: block;
+  fill: var(--ink);
 }
 
 .legend li {
@@ -750,8 +849,9 @@ dd {
 }
 
 @media (min-width: 900px) {
-  .legend {
-    display: flex;
+  .forecast {
+    grid-template: 'play time layers' auto 'play range layers' auto / 44px minmax(0, 1fr) 320px;
+    gap: 0 20px;
   }
 }
 

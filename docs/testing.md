@@ -20,7 +20,7 @@
 
 ## Automated checks
 
-Each push runs Ruff, mypy, pytest, ESLint, Prettier, TypeScript, Vitest and a production build, and starts the API's Docker image. Automated tests never call live services. Three separate scripts, run by hand, check the real ones: `scripts.check_live_routes`, `scripts.check_live_weather` and `scripts.check_live_plans`, which plans whole trips through a running API.
+Each push runs Ruff, mypy, pytest, ESLint, Prettier, TypeScript, Vitest, a production build and the browser tests, and starts the API's Docker image. Automated tests never call live services. Three separate scripts, run by hand, check the real ones: `scripts.check_live_routes`, `scripts.check_live_weather` and `scripts.check_live_plans`, which plans whole trips through a running API.
 
 ## Measured results
 
@@ -71,3 +71,15 @@ Checked on 2026-12-26 with live data, in Chromium, at 1440 x 900, 375 x 812 and 
 | Compressed code | 85 KB, then 270 KB for the map and 143 KB for its background worker |
 
 Not checked: other browsers, a real phone, and a screen reader.
+
+### Heatmap
+
+Checked on 2026-12-26 in Chrome, with a recorded storm trip and three longer recorded trips.
+
+| Check | Result |
+| --- | --- |
+| Scripting for each slider step (target 8 ms) | 3.9 ms on average over 192 steps |
+| Requests to the API while moving the slider and changing layers | None |
+| Accessibility scan (axe, WCAG 2.2 AA), desktop and phone | No violations |
+
+The speed is measured on a laptop with the production build, one step for each display frame. It includes React and the map library, but not the work of the graphics card. A slow phone was not measured.

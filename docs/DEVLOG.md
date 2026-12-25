@@ -13,6 +13,22 @@ Entry format, one per reviewed piece of work:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-26 02:10: Weather heatmap and forecast slider
+
+- **Done:** Shaded weather along the routes for 48 hours, with a slider, play button, truck marker and a choice of overall risk, wind, rain or snow.
+- **Why:** A driver can see the storm move, and where the truck is when it does.
+- **Decided:**
+  - Wind, rain and snow use the limits from the API, so the shading and the cards cannot disagree about a level.
+  - The browser tests use the Chrome that is already installed, a recorded trip and a plain map, so they need no outside service.
+- **Checked:**
+  - 75 frontend tests and 3 browser tests pass. One of them confirms that the slider makes no API requests.
+  - Each slider step takes 3.9 ms of scripting, against a target of 8 ms.
+  - The tests found that a value exactly on a limit could be painted one level too low. It is fixed.
+  - Looked at a live trip and recorded trips on desktop, tablet and phone sizes.
+- **Open:**
+  - Not checked on staging, a real phone, other browsers or a screen reader.
+  - On a small map the key shows letters only.
+
 ## 2026-12-26 01:47: Planner interface
 
 - **Done:** Trip form with place search, recommendation, route cards, checkpoint list, map, and the loading, error, stale and No Travel states.
