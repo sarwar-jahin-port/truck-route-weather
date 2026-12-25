@@ -8,7 +8,9 @@
 | Staging | `dev` | Check finished work together |
 | Production | `main` | Live app |
 
-The frontend is planned for Vercel and the API for Render. The API is built from one Dockerfile, so every environment runs the same thing. Production needs an instance that does not sleep. See [CONTRIBUTING.md](../CONTRIBUTING.md) for how changes move between branches.
+Both apps run on Render, described in [render.yaml](../render.yaml): the API from its Dockerfile, and the frontend as static files. Render deploys `dev` after its automated checks pass. Production will be added with the first release.
+
+Staging uses the free plan, so expect it to be slow. With a tenth of a processor, about what that plan has, a new trip took 28 s locally, and 63 s across the country. It also sleeps after 15 minutes without visitors and takes about a minute to wake. Production needs a paid instance that does not sleep, with at least half a processor. See the [measurements](testing.md#measured-results). See [CONTRIBUTING.md](../CONTRIBUTING.md) for how changes move between branches.
 
 ## Configuration
 
@@ -22,6 +24,13 @@ The frontend is planned for Vercel and the API for Render. The API is built from
 | `WEATHER_API_KEY` | API | Optional; for a paid weather plan, together with its `WEATHER_BASE_URL` |
 | `PROXY_COUNT` | API | How many proxies stand before the API. If wrong, all visitors share one request limit |
 | `VITE_API_BASE_URL` | Frontend | API address |
+
+## Set up staging
+
+1. In Render, choose New > Blueprint, connect this repository and select the `dev` branch.
+2. Check that both services are free, then apply. The secret key is generated; nothing has to be entered.
+3. If Render adds letters to an address because the name is taken, correct the addresses in `render.yaml`.
+4. From `backend`, plan real trips with `uv run python -m scripts.check_live_plans https://truck-route-weather-api-staging.onrender.com`.
 
 ## Release
 

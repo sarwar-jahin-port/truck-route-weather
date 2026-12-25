@@ -35,3 +35,15 @@ Compared with the [product targets](product.md#quality-goals).
 | Miami - Seattle, 3,302 mi | **7.8 s** | **312 ms** | 141 KB |
 
 Trips across the whole country miss the target. Most of the time is spent waiting for the routing service. Chicago - Buffalo, Kansas City - Denver and Minneapolis - Seattle took 5.3 to 5.5 s before the last speed improvements.
+
+**Hosting size, 2026-12-26.** The same image and laptop, limited to 512 MB and part of a processor. Chicago - Wilmington, one run each.
+
+| Processor | New plan | Repeated | Ready after a start |
+| --- | --- | --- | --- |
+| 0.1 | 28.1 s | 1.7 s | 17 s |
+| 0.5 | 6.8 s | 0.2 s | 2 s |
+| 1 | 5.8 s | 0.1 s | 1 s |
+
+Miami - Seattle with 0.1 took 63 s, and 5 s when repeated. It used 225 MB, and health checks kept answering.
+
+Staging uses the free plan, assumed to be about 0.1. Production should use at least 0.5. Both still have to be measured on the server itself, closer to the routing service.
