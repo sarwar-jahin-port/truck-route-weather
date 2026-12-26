@@ -13,6 +13,20 @@ Entry format, one per reviewed piece of work:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-26 17:00: 3D view
+
+- **Done:** The map can switch to 3D: real terrain, a truck that drives along the route with the slider, and moving rain, snow and wind from the forecast.
+- **Why:** Mountain passes and the timing of a storm are easier to see.
+- **Built:**
+  - MapLibre draws the terrain, and one Three.js layer in the same scene draws the truck and the weather. The graphics card looks up the forecast for each drop, so a new hour costs almost nothing.
+  - The app returns to 2D by itself when 3D stays slow, cannot load, or loses the graphics card. If that happens in 2D, the map is now drawn again.
+- **Checked:**
+  - 60 frames a second at phone size and 28 at desktop size, on a laptop with an old graphics card. The first result takes as long as before. Results are in [testing.md](testing.md#3d-view).
+  - The slow-device check worked for real when two browsers shared the graphics card.
+  - Unit tests compare every cell with the plan and check the wind direction. Browser tests cover switching, missing terrain, reduced motion and each way back to 2D.
+- **Fixed on the way:** The switch was first in the bottom corner, where the open credits covered it on phones.
+- **Open:** Speed on a real phone is not measured.
+
 ## 2026-12-26 16:32: Speed measured on staging
 
 - **Done:** Timed the faster version on staging against version 1.0.0 on production.

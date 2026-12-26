@@ -99,6 +99,9 @@ summary {
 }
 
 .map-area .map {
+  grid-area: 1 / 1;
+  /* Keeps the markers of the map under its controls. */
+  isolation: isolate;
   font: inherit;
 }
 
@@ -753,6 +756,74 @@ dd {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+/* Between the zoom buttons and the compass, which only the 3D view has. */
+.view-switch {
+  position: absolute;
+  top: 78px;
+  right: 10px;
+  width: 44px;
+  background: var(--paper);
+}
+
+.view-switch.segments {
+  grid-auto-flow: row;
+}
+
+.view-switch label + label {
+  border: 0;
+  border-top: 1px solid var(--edge);
+}
+
+.map-area .maplibregl-ctrl-top-right .maplibregl-ctrl-group + .maplibregl-ctrl-group {
+  margin-top: 108px;
+}
+
+/* A small map is not high enough for one column of buttons. */
+@media (max-width: 899px) {
+  .view-switch {
+    top: 10px;
+    right: 50px;
+    width: 88px;
+  }
+
+  .view-switch.segments {
+    grid-auto-flow: column;
+  }
+
+  .view-switch label + label {
+    border-top: 0;
+    border-left: 1px solid var(--edge);
+  }
+
+  .map-area .maplibregl-ctrl-top-right .maplibregl-ctrl-group + .maplibregl-ctrl-group {
+    margin-top: 10px;
+  }
+}
+
+/* Above the credits. */
+.view-note {
+  grid-area: 1 / 1;
+  place-self: end start;
+  position: relative;
+  max-width: calc(100% - 72px);
+  margin: 0 8px 44px;
+  padding: 4px 10px;
+  border-radius: var(--radius);
+  background: rgb(255 255 255 / 94%);
+  font-size: 0.8125rem;
+}
+
+.view-note:empty {
+  display: none;
+}
+
+/* Here the credits close by themselves. */
+@media (max-width: 639px) {
+  .view-note {
+    margin-bottom: 8px;
   }
 }
 

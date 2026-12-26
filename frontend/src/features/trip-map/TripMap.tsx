@@ -19,6 +19,8 @@ import type { Plan } from '../../api/types'
 import { formatTime } from '../../lib/format'
 import { describeCauses, LEVEL_ORDER, LEVELS } from '../../lib/risk'
 import { ForecastSlider } from '../forecast-slider/ForecastSlider'
+import { allowTurning, HEIGHT_FACTOR } from '../view-3d/terrain'
+import type { Problem } from '../view-3d/View3D'
 import { labelPositions, linesByLevel } from './geometry'
 
 setWorkerUrl(workerUrl)
@@ -30,6 +32,10 @@ const INK = '#14211c'
 const TAP_REACH_PX = 10
 const SMALL_MAP_PX = 640
 const CREDITS_MS = 6000
+const PROBLEMS: Record<Problem, string> = {
+  slow: '3D was too slow on this device, so this is the 2D map.',
+  failed: '3D could not be shown, so this is the 2D map.',
+}
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
 
 const LEVEL_COLOR = [
@@ -51,11 +57,23 @@ export default function TripMap(props: Props) {
   const { plan, routeId, checkpoint } = props
   const container = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<MapLibreMap | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [hasFailed, setHasFailed] = useState(false)
+  const [is3D, setIs3D] = useState(false)
+  const [problem, setProblem] = useState<Problem | null>(null)
 
   const onTap = useEffectEvent((source: string, id: string | number | undefined) => {
     if (source === 'checkpoints') props.onSelectCheckpoint(Number(id))
     else if (id !== undefined) props.onSelectRoute(String(id))
+  })
+
+  const onLost = useEffectEvent(() => {
+    if (is3D) {
+      setIs3D(false)
+      setProblem('failed')
+    }
+    setMap(null)
+    setAttempt(attempt + 1)
   })
 
   useEffect(() => {
@@ -68,9 +86,6 @@ export default function TripMap(props: Props) {
         center: [-96, 39],
         zoom: 3,
         attributionControl: false,
-        dragRotate: false,
-        pitchWithRotate: false,
-        touchPitch: false,
       })
     } catch {
       // This browser cannot draw the map. The lists beside it hold the same facts.
@@ -78,13 +93,15 @@ export default function TripMap(props: Props) {
       setHasFailed(true)
       return
     }
-    created.touchZoomRotate.disableRotation()
+    allowTurning(created, false)
     created.addControl(new NavigationControl({ showCompass: false }), 'top-right')
     created.addControl(new AttributionControl({ compact: true, customAttribution: CREDITS }))
     created.on('load', () => {
       addLayers(created)
       setMap(created)
     })
+    // The browser can take the graphics card away, mostly on phones. A new map gets it back.
+    created.on('webglcontextlost', onLost)
     let hasStyle = false
     created.on('style.load', () => (hasStyle = true))
     created.on('error', () => {
@@ -117,11 +134,11 @@ export default function TripMap(props: Props) {
       created.remove()
       setMap(null)
     }
-  }, [])
+  }, [attempt])
 
-  // Show the whole trip when a new plan arrives.
+  // Show the whole trip when a new plan arrives, and after the 3D view, which stays near the truck.
   useEffect(() => {
-    if (!map || !plan) return
+    if (!map || !plan || is3D) return
     const bounds = new LngLatBounds()
     for (const route of plan.routes) {
       for (const [lon, lat] of route.line) bounds.extend([lon ?? 0, lat ?? 0])
@@ -133,20 +150,25 @@ export default function TripMap(props: Props) {
           ? 56
           : { top: 32, bottom: 32, left: 32, right: 64 },
       maxZoom: 11,
+      pitch: 0,
     })
+  }, [map, plan, is3D])
 
+  useEffect(() => {
+    if (!map || !plan) return
     const ends = [
       { place: plan.origin, name: 'A' },
       { place: plan.destination, name: 'B' },
     ].map(({ place, name }) =>
-      new Marker({ element: marker('end-marker', name) })
+      // The 3D truck starts and ends here, so the letters go above it.
+      new Marker({ element: marker('end-marker', name), offset: is3D ? [0, -44] : [0, 0] })
         .setLngLat([place.lon, place.lat])
         .addTo(map),
     )
     return () => {
       for (const end of ends) end.remove()
     }
-  }, [map, plan])
+  }, [map, plan, is3D])
 
   useEffect(() => {
     if (!map || !plan) return
@@ -229,7 +251,36 @@ export default function TripMap(props: Props) {
           The map cannot be shown. The routes and checkpoints are listed beside it.
         </p>
       )}
-      <ForecastSlider map={map} plan={plan} routeId={routeId} checkpoint={checkpoint} />
+      <ForecastSlider
+        {...{ map, plan, routeId, checkpoint, is3D }}
+        onProblem3D={(found) => {
+          setIs3D(false)
+          setProblem(found)
+        }}
+      />
+      {map && plan && (
+        <fieldset className="segments view-switch">
+          <legend className="visually-hidden">Map view</legend>
+          {['2D', '3D'].map((name) => (
+            <label key={name}>
+              <input
+                type="radio"
+                name="view"
+                checked={is3D === (name === '3D')}
+                onChange={() => {
+                  setIs3D(name === '3D')
+                  setProblem(null)
+                }}
+              />
+              <span>{name}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      <p className="view-note" role="status">
+        {is3D && `Heights are drawn ${String(HEIGHT_FACTOR)} times taller`}
+        {problem && PROBLEMS[problem]}
+      </p>
     </>
   )
 }

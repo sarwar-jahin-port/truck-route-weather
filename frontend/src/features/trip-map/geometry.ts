@@ -60,43 +60,56 @@ export function linesByLevel(route: Route): FeatureCollection<LineString, { leve
   return { type: 'FeatureCollection', features }
 }
 
+// The truck is drawn larger than life, so small bends in the road should not turn it.
+const HEADING_MILES = 4
+
 export interface Truck {
   mile: number
   position: Pair
+  /** Which way the road goes around there, in degrees clockwise from north. */
+  heading: number
   hasArrived: boolean
 }
 
-/** Where the truck is at a moment, from the arrival times at the checkpoints around it. */
-export function truckAt(route: Route, moment: string): Truck {
-  const time = Date.parse(moment)
-  const { checkpoints, line } = route
-  const after = checkpoints.findIndex(({ eta }) => Date.parse(eta) > time)
-  if (after === -1)
-    return { mile: route.distance_miles, position: line.at(-1) as Pair, hasArrived: true }
-  const next = checkpoints[after]
-  const last = checkpoints[after - 1]
-  if (!last || !next) return { mile: 0, position: line[0] as Pair, hasArrived: false }
-
-  const from = Date.parse(last.eta)
-  const part = (time - from) / (Date.parse(next.eta) - from)
-  const mile = last.mile + (next.mile - last.mile) * part
-
+/** Where the truck is at a time in milliseconds, from the arrivals at the checkpoints around it. */
+export function truckAt(route: Route, time: number): Truck {
+  const mile = mileAt(route, time)
   const { at, perMile } = measure(route)
-  const target = mile * perMile
-  const end = Math.max(
-    1,
-    at.findIndex((distance) => distance >= target),
-  )
-  const length = (at[end] ?? 0) - (at[end - 1] ?? 0)
+  const place = (atMile: number): Pair => {
+    const line = route.line as Pair[]
+    if (atMile <= 0) return line[0] as Pair
+    if (atMile >= route.distance_miles) return line.at(-1) as Pair
+    const target = atMile * perMile
+    const end = Math.max(
+      1,
+      at.findIndex((distance) => distance >= target),
+    )
+    const length = (at[end] ?? 0) - (at[end - 1] ?? 0)
+    const part = length ? (target - (at[end - 1] ?? 0)) / length : 0
+    return between(line[end - 1] as Pair, line[end] as Pair, part)
+  }
   return {
     mile,
-    position: between(
-      line[end - 1] as Pair,
-      line[end] as Pair,
-      length ? (target - (at[end - 1] ?? 0)) / length : 0,
-    ),
-    hasArrived: false,
+    position: place(mile),
+    heading: headingOf(place(mile - HEADING_MILES), place(mile + HEADING_MILES)),
+    hasArrived: mile >= route.distance_miles,
   }
+}
+
+function mileAt({ checkpoints, distance_miles: distance }: Route, time: number): number {
+  const after = checkpoints.findIndex(({ eta }) => Date.parse(eta) > time)
+  if (after === -1) return distance
+  const next = checkpoints[after]
+  const last = checkpoints[after - 1]
+  if (!last || !next) return 0
+  const left = Date.parse(last.eta)
+  const part = (time - left) / (Date.parse(next.eta) - left)
+  return last.mile + (next.mile - last.mile) * part
+}
+
+function headingOf([lonA, latA]: Pair, [lonB, latB]: Pair): number {
+  const east = (lonB - lonA) * Math.cos(latA * RADIANS)
+  return (Math.atan2(east, latB - latA) / RADIANS + 360) % 360
 }
 
 const SAMPLES = 80

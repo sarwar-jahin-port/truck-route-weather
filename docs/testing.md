@@ -5,8 +5,8 @@
 | Domain | Every rule, boundary and tie-break | pytest, Hypothesis |
 | Provider | Unit conversion, gaps, timeouts, 429, using recorded responses | pytest |
 | API | Validation, response shape, error codes | pytest |
-| Frontend | Slider logic, heatmap blending, states | Vitest |
-| Browser | Plan a trip; move the slider with zero requests to the API; switch between 2D and 3D | Playwright |
+| Frontend | Slider logic, heatmap blending, wind direction, slow-frame check, states | Vitest |
+| Browser | Plan a trip; move the slider with zero requests to the API; switch between 2D and 3D, and each way back to 2D | Playwright |
 
 ## Cases that must exist
 
@@ -159,3 +159,20 @@ Checked on 2026-12-26 in Chrome, with a recorded storm trip and three longer rec
 | Accessibility scan (axe, WCAG 2.2 AA), desktop and phone | No violations |
 
 The speed is measured on a laptop with the production build, one step for each display frame. It includes React and the map library, but not the work of the graphics card. A slow phone was not measured.
+
+### 3D view
+
+Checked on 2026-12-26 in Chrome with the production build, on a laptop with an old, slow graphics card. The trips are the recorded storm trip and a live Chicago - Wilmington plan.
+
+| Check | Result |
+| --- | --- |
+| Frames a second, phone size (390 x 844) | 61, and 60 with the processor slowed 4 times |
+| Frames a second while playing, phone size | 46 |
+| Frames a second, desktop size (1440 x 900) | 28 |
+| Time to the route cards, before and after adding 3D | 518 ms and 505 ms |
+| Time to the 2D map with the truck, before and after | 2,255 ms and 2,122 ms |
+| Extra download before switching to 3D | 1 kB compressed |
+| Download when switching to 3D | 138 kB compressed, and the terrain in view |
+| Accessibility scan (axe, WCAG 2.2 AA), one desktop and two phone sizes | No violations |
+
+The two times are the middle of seven runs at phone size with the processor slowed 4 times and a recorded plan. The differences are within normal variation. **A real phone was not measured.** Its graphics card can be slower or faster than this laptop's.
