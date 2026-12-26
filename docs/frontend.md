@@ -1,0 +1,93 @@
+# Frontend
+
+React, TypeScript (strict), Vite, MapLibre GL and Three.js.
+
+## Screen
+
+The map fills the screen beside a panel, which holds the form, the recommendation, three route cards and the checkpoints of the selected route, in that order. The forecast slider sits along the bottom. On a phone the map stays visible above the panel.
+
+After a trip is planned, the form shrinks to one summary with a "Change trip" button, so the answer comes first. On a phone it starts that way.
+
+The app opens with a real trip, planned live, so there is a result before anything is typed. It is Sacramento - Reno: short enough to plan quickly, over a mountain pass, and with three clearly different routes.
+
+## Main flow
+
+1. Choose origin and destination from search results.
+2. Set departure, load and checkpoint spacing (default 25 miles).
+3. Read the recommendation and why it was chosen.
+4. Compare cards: miles at each risk level, average risk, distance, time and arrival.
+5. Select a route to highlight it, and a checkpoint for its ETA, weather and cause.
+6. Move the slider to see the weather develop.
+
+## States
+
+| State | Behaviour |
+| --- | --- |
+| Loading | The form stays usable; progress is announced |
+| Invalid input | Message beside the field |
+| Provider failure | Plain explanation and a retry button; the previous result stays |
+| Stale weather | Banner with the data's age |
+| All routes No Travel | Prominent warning; no route marked as recommended |
+| Unknown weather | Shown as Unknown, never as Low |
+
+## State
+
+- **Server data:** TanStack Query.
+- **Form and selection:** local React state.
+- **Slider hour:** kept inside the slider, which sits beside the cards and not above them, so dragging it does not re-render them.
+
+There is no risk logic here. The map and cards colour the road halfway from each checkpoint to the next, which is how the API counts miles, and a test compares the two.
+
+## API types
+
+The types in `src/api/schema.ts` are generated from the API's schema. After changing the API, run this in `frontend`, with `UV_ENV_FILE=.env` set as in the [README](../README.md):
+
+```bash
+uv run --directory ../backend python manage.py spectacular --format openapi-json > src/api/openapi.json
+npm run api:types
+```
+
+The automated checks fail if either file is out of date.
+
+## Heatmap
+
+1. All 49 hourly frames arrive with the plan.
+2. When a plan loads, calculate once how each canvas pixel blends the four grid cells around it, and fade pixels far from any route.
+3. For each slider position, recolour the canvas from those saved weights.
+4. Draw at most once per display frame, using `requestAnimationFrame`.
+
+Weather is known only along the routes, so the fade shows where the data ends. Users can switch between overall risk, wind, rain and snow. The slider starts at departure, can play by itself, and always shows the date and time; a truck marker shows the position at that hour. Choosing a checkpoint moves the slider to its arrival.
+
+- The colours use the limits that the API sends, so wind, rain and snow change colour exactly where their level changes.
+- Weather below Moderate gets fainter towards zero, so a dry hour leaves the map clear. For overall risk, Low is a light blue.
+- A cell without data is grey, and does not change the colour of the cells around it.
+- The route line shows the risk when the truck arrives. The shading shows one hour everywhere, so the two can differ.
+
+## 3D view
+
+The 3D view adds to the 2D map and uses the same data.
+
+| Element | Driven by |
+| --- | --- |
+| Terrain and tilted camera | Real elevation data |
+| Rain and snow | Forecast rate at that place and hour |
+| Wind streaks | Forecast speed and direction |
+| Truck | Position at the slider's hour |
+
+- MapLibre draws the terrain. One Three.js layer draws the weather and truck in the same scene.
+- Three.js loads after the 2D map is usable, so it does not delay the first result.
+- Users can switch between 2D and 3D. The app starts in 2D when WebGL 2 is missing or reduced motion is set, and returns to 2D if frames stay slow.
+- Animation stops when the tab is hidden.
+- Terrain height is exaggerated for legibility, and the interface says so.
+
+## Visual rules
+
+- Colour always has a label or icon with it, and the risk scale is colour-blind safe.
+- One risk scale is used on the map, cards and legend. It runs from blue through yellow to dark red.
+- The recommendation looks like a green highway guide sign, and like a yellow warning sign when no route is safe. The font, Overpass, comes from US road signs.
+- The map credits OpenStreetMap and the other data sources.
+- The recommended route is the most prominent. Others stay visible.
+
+## Accessibility
+
+Every control works by keyboard, including the slider. Checkpoints are also available as a list, because map markers are hard to reach with a keyboard or screen reader. Animation respects the reduced-motion setting.
