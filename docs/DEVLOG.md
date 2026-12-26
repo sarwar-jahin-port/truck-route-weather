@@ -13,6 +13,16 @@ Entry format, one per reviewed piece of work:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-26 16:32: Speed measured on staging
+
+- **Done:** Timed the faster version on staging against version 1.0.0 on production.
+- **Checked:**
+  - Trips of 600 to 750 miles take about 6 s instead of 8 s, and Miami - Seattle 13.5 s instead of 23 s. Results are in [testing.md](testing.md#faster-long-trips).
+  - The staging page passes the requirement walkthrough and the accessibility scan.
+- **Open:**
+  - Cross-country trips still miss the 6 s target.
+  - The first trip after a start is slow. On production it took 21 s for 32 miles, probably because the server had to wake up.
+
 ## 2026-12-26 16:18: Faster long trips
 
 - **Done:** Less than half the processing for long trips, with the same routes and risk.
