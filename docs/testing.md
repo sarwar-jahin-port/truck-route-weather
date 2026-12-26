@@ -101,6 +101,53 @@ Every weather request seen at the relay succeeded and used 3 ms of processing or
 
 The weather service allows 600 places a minute. Chicago - Wilmington needs 124 and Miami - Seattle most of them, so trips straight after a cross-country one are refused for up to a minute.
 
+**On production, version 1.0.0.** R1 to R3 and R5 to R7 passed in Chrome on the live page; R4 is covered by the boundary tests. The accessibility scan again found no violations at both sizes. A trip from Honolulu to Dallas gets the message that no road connects them.
+
+| Trip | New plan (target 6 s) | Repeated |
+| --- | --- | --- |
+| Dallas - Fort Worth | 2.6 s | not measured |
+| Sacramento - Reno | 3.8 s | not measured |
+| Wilmington - Chicago | **8.1 s** | 1.1 s |
+| Miami - Seattle | **23.4 s** | not measured |
+
+Chicago - Wilmington took between 3.7 s and 9.0 s over the day, so the free server's speed varies. For Miami - Seattle, all weather requests reached the relay within about 2 s; the rest of the time is routing and processing on the server.
+
+### Faster long trips
+
+Measured on 2026-12-26 after version 1.0.0. Most of the wait was the API's own processing, which a tenth of a processor makes about ten times slower. The largest part was walking the full road line, up to 36,000 points, again for each check.
+
+Processing for a new trip, with recorded answers from the routing and weather services. Middle of five runs on a laptop.
+
+| Trip | Before | After |
+| --- | --- | --- |
+| Dallas - Fort Worth | 67 ms | 47 ms |
+| Sacramento - Reno | 178 ms | 94 ms |
+| Denver - Salt Lake City | 482 ms | 229 ms |
+| Kansas City - Denver | 628 ms | 317 ms |
+| Chicago - Wilmington | 684 ms | 313 ms |
+| Miami - Seattle | 2,082 ms | 899 ms |
+
+Whole trip with live services, in the Docker image limited to a tenth of a processor. One run each, after a first trip.
+
+| Trip | Before | After |
+| --- | --- | --- |
+| Kansas City - Denver | 17.9 s | 9.5 s |
+| Chicago - Wilmington | 19.6 s | 13.1 s |
+| Miami - Seattle | 53.9 s | 25.4 s |
+
+Routes, times, risk, checkpoints and recommendations are identical in all six recorded trips. The drawn lines keep slightly different points within the same accuracy, and one heatmap lost 3 of 151 cells at its outer edge.
+
+On the free server, called from Dhaka. The new version ran on staging and version 1.0.0 on production, one after the other. One run each.
+
+| New trip (target 6 s) | Version 1.0.0 | New version |
+| --- | --- | --- |
+| Sacramento - Reno | 4.6 s | 3.5 s |
+| Chicago - Wilmington | 8.0 s | 5.9 s |
+| Kansas City - Denver | 8.0 s | 6.3 s |
+| Miami - Seattle | 23.4 s, measured earlier | **13.5 s** |
+
+With the weather already in memory, Chicago - Wilmington took 5.2 s and Kansas City - Denver 4.9 s. Staging and production share the weather limit, so testing one can make the other refuse trips.
+
 ### Heatmap
 
 Checked on 2026-12-26 in Chrome, with a recorded storm trip and three longer recorded trips.

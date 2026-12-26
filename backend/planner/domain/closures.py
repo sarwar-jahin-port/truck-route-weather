@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from planner.domain.geo import Coordinate, NearbyPoints, points_every
+from planner.domain.geo import Coordinate, NearbyPoints
 from planner.domain.routes import Route
 
 ON_ROAD_MILES = 0.5
@@ -34,4 +34,4 @@ def uses_closed_road(
         ON_ROAD_MILES,
         (road.position for road in closures if any(road.is_closed_on(day) for day in days)),
     )
-    return any(closed.has_near(point) for point in points_every(route.points, ON_ROAD_MILES))
+    return any(closed.has_near(point) for point in route.half_mile_points)

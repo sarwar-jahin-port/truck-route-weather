@@ -4,9 +4,10 @@ import math
 import time
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
 import httpx
+import orjson
 
 from planner.domain.forecast import Forecast, Values
 from planner.domain.geo import Coordinate
@@ -63,7 +64,7 @@ class OpenMeteoClient:
                 f"The weather service answered with status {response.status_code}."
             )
         try:
-            body = response.json()
+            body = orjson.loads(response.content)  # Several times faster than response.json().
             # One place gives an object, several give a list.
             forecasts = [_parse(raw) for raw in (body if isinstance(body, list) else [body])]
         except (ValueError, KeyError, TypeError, IndexError) as error:
@@ -98,7 +99,7 @@ def _parse(raw: dict[str, Any]) -> Forecast:
         raise ValueError("The forecast hours are not in sequence.")
 
     def values(name: str) -> Values:
-        found = tuple(_usable(value) for value in hourly[name])
+        found = _usable(hourly[name])
         if len(found) != len(times):
             raise ValueError(f"{name} does not have one value for each hour.")
         return found
@@ -108,18 +109,27 @@ def _parse(raw: dict[str, Any]) -> Forecast:
         wind_mph=values("wind_speed_10m"),
         gust_mph=values("wind_gusts_10m"),
         wind_from_degrees=values("wind_direction_10m"),
-        rain_inches=tuple(map(_total, values("rain"), values("showers"), strict=True)),
+        rain_inches=_total(values("rain"), values("showers")),
         snow_inches=values("snowfall"),
     )
 
 
-def _usable(value: float | None) -> float | None:
+def _usable(values: Sequence[float | None]) -> Values:
     """Impossible values become gaps, so they lead to Unknown and never to Low."""
-    if value is None or not math.isfinite(value) or value < 0:
-        return None
-    return float(value)
+    # Checking them all at once is much faster, and almost every forecast is complete.
+    if None not in values:
+        numbers = cast("Sequence[float]", values)
+        if math.isfinite(sum(numbers)) and min(numbers) >= 0:
+            return tuple(map(float, numbers))
+    return tuple(
+        float(value) if value is not None and math.isfinite(value) and value >= 0 else None
+        for value in values
+    )
 
 
-def _total(rain: float | None, showers: float | None) -> float | None:
+def _total(rain: Values, showers: Values) -> Values:
     # Rounded because 0.01 + 0.09 is just below 0.10 in binary, which would miss a limit.
-    return None if rain is None or showers is None else round(rain + showers, 4)
+    return tuple(
+        None if a is None or b is None else round(a + b, 4) if a or b else 0.0
+        for a, b in zip(rain, showers, strict=True)
+    )

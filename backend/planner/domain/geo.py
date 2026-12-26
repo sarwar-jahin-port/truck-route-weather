@@ -1,12 +1,13 @@
 """Distances and positions on the ground, in miles."""
 
 import math
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 
 EARTH_RADIUS_MILES = 3958.8
 MILES_PER_DEGREE_LATITUDE = 69.0
+SIMPLIFY_POINTS_AT_ONCE = 256
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,12 +51,13 @@ def points_around(place: Coordinate, radius_miles: float) -> list[Coordinate]:
     ]
 
 
-def points_every(line: Sequence[Coordinate], step_miles: float) -> list[Coordinate]:
+def points_every(
+    line: Sequence[Coordinate], segment_miles: Iterable[float], step_miles: float
+) -> list[Coordinate]:
     """Evenly spaced points along a line, starting at its first point."""
     points: list[Coordinate] = []
     travelled = 0.0
-    for start, end in pairwise(line):
-        length = distance_miles(start, end)
+    for (start, end), length in zip(pairwise(line), segment_miles, strict=True):
         while length > 0 and len(points) * step_miles <= travelled + length:
             fraction = (len(points) * step_miles - travelled) / length
             points.append(interpolate(start, end, fraction))
@@ -68,8 +70,10 @@ def simplify(line: Sequence[Coordinate], tolerance_degrees: float) -> list[Coord
     # Plain numbers in one loop, because a long route has over 30,000 points.
     places = [(point.lon, point.lat) for point in line]
     limit = tolerance_degrees**2
-    keep = {0, len(line) - 1}
-    spans = [(0, len(line) - 1)]
+    # Working in pieces is faster, and only adds the few points where they meet.
+    ends = [*range(0, len(line) - 1, SIMPLIFY_POINTS_AT_ONCE), len(line) - 1]
+    keep = set(ends)
+    spans = list(pairwise(ends))
     while spans:
         start, end = spans.pop()
         ax, ay = places[start]
@@ -78,10 +82,14 @@ def simplify(line: Sequence[Coordinate], tolerance_degrees: float) -> list[Coord
         furthest, furthest_index = limit, None
         for index in range(start + 1, end):
             dx, dy = places[index][0] - ax, places[index][1] - ay
-            if length:
-                along = min(max((dx * x + dy * y) / length, 0.0), 1.0)
-                dx, dy = dx - along * x, dy - along * y
-            off = dx * dx + dy * dy
+            along = dx * x + dy * y
+            if 0 < along < length:
+                across = dx * y - dy * x
+                off = across * across / length
+            else:  # Beyond one of the ends, so measure from that end.
+                if along > 0:
+                    dx, dy = dx - x, dy - y
+                off = dx * dx + dy * dy
             if off > furthest:
                 furthest, furthest_index = off, index
         if furthest_index is not None:
@@ -91,32 +99,30 @@ def simplify(line: Sequence[Coordinate], tolerance_degrees: float) -> list[Coord
 
 
 class NearbyPoints:
-    """Finds stored points within a fixed radius without checking all of them."""
+    """Tells whether any stored point is within a fixed radius, without checking all of them."""
 
     def __init__(self, radius_miles: float, points: Iterable[Coordinate] = ()) -> None:
         self._radius = radius_miles
-        self._cells: dict[tuple[int, int], list[tuple[int, Coordinate]]] = {}
-        self._count = 0
+        # Points by row, then by column, so that an empty row costs one look.
+        self._rows: dict[int, dict[int, list[Coordinate]]] = {}
         for point in points:
             self.add(point)
 
     def add(self, point: Coordinate) -> None:
-        self._cells.setdefault(self._cell(point), []).append((self._count, point))
-        self._count += 1
+        row, column = self._cell(point)
+        self._rows.setdefault(row, {}).setdefault(column, []).append(point)
 
-    def near(self, point: Coordinate) -> Iterator[int]:
-        """Yield the insertion order of each stored point within the radius."""
+    def has_near(self, point: Coordinate) -> bool:
         row, column = self._cell(point)
         # A mile covers more longitude further north, so look wide enough for this latitude.
         reach = math.ceil(1 / max(math.cos(math.radians(point.lat)), 0.1)) + 1
-        for r in range(row - 1, row + 2):
-            for c in range(column - reach, column + reach + 1):
-                for order, stored in self._cells.get((r, c), ()):
-                    if distance_miles(point, stored) <= self._radius:
-                        yield order
-
-    def has_near(self, point: Coordinate) -> bool:
-        return next(self.near(point), None) is not None
+        for r in (row - 1, row, row + 1):
+            if columns := self._rows.get(r):
+                for c in range(column - reach, column + reach + 1):
+                    for stored in columns.get(c, ()):
+                        if distance_miles(point, stored) <= self._radius:
+                            return True
+        return False
 
     def _cell(self, point: Coordinate) -> tuple[int, int]:
         size = self._radius / MILES_PER_DEGREE_LATITUDE
