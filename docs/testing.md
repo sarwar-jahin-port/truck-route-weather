@@ -101,6 +101,17 @@ Every weather request seen at the relay succeeded and used 3 ms of processing or
 
 The weather service allows 600 places a minute. Chicago - Wilmington needs 124 and Miami - Seattle most of them, so trips straight after a cross-country one are refused for up to a minute.
 
+**On production, version 1.0.0.** R1 to R3 and R5 to R7 passed in Chrome on the live page; R4 is covered by the boundary tests. The accessibility scan again found no violations at both sizes. A trip from Honolulu to Dallas gets the message that no road connects them.
+
+| Trip | New plan (target 6 s) | Repeated |
+| --- | --- | --- |
+| Dallas - Fort Worth | 2.6 s | not measured |
+| Sacramento - Reno | 3.8 s | not measured |
+| Wilmington - Chicago | **8.1 s** | 1.1 s |
+| Miami - Seattle | **23.4 s** | not measured |
+
+Chicago - Wilmington took between 3.7 s and 9.0 s over the day, so the free server's speed varies. For Miami - Seattle, all weather requests reached the relay within about 2 s; the rest of the time is routing and processing on the server.
+
 ### Heatmap
 
 Checked on 2026-12-26 in Chrome, with a recorded storm trip and three longer recorded trips.
