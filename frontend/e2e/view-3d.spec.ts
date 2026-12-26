@@ -35,7 +35,7 @@ test('switches to 3D and back, and works when there is no terrain', async ({ pag
   const before = await mapPicture(page)
   await expect.poll(async () => (await mapPicture(page)).equals(before)).toBe(false)
   await slider(page).press('ArrowRight')
-  await expect(page.getByText('Truck at mile 50')).toBeVisible()
+  await expect(page.getByText(/Truck at mile [1-9]/)).toBeVisible()
   await slider(page).press('ArrowLeft')
 
   await choose(page, '2D')

@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
 import { ApiError, planTrip } from './api/client'
 import type { Place, Plan, Trip } from './api/types'
+import { DepartureAdvisor } from './features/departures/DepartureAdvisor'
 import { Sheet, type SheetHandle } from './features/phone/Sheet'
 import { TripDialog } from './features/phone/TripDialog'
 import { CheckpointList } from './features/route-comparison/CheckpointList'
@@ -193,6 +194,14 @@ export function App() {
                 {formatAge(plan.weather.fetched_at, new Date())} ago.
               </p>
             )}
+            <DepartureAdvisor
+              key={plan.departures.options[0]?.departure}
+              plan={plan}
+              isPlanning={isFetching}
+              onChoose={(departureLocal) => {
+                submit({ ...shown.trip, departureLocal })
+              }}
+            />
             <section aria-labelledby="routes">
               <h2 id="routes">Routes, safest first</h2>
               <ol className="route-cards">

@@ -17,6 +17,7 @@
 - **Time:** arrival on the hour and half hour; crossing time zones; daylight-saving changes
 - **Weather units:** the test fails if the provider's reported units change
 - **Structure:** the test fails if domain code imports Django or a provider
+- **Departures:** each one equals planning that trip directly; closures near and far; the 7-day limit; a repeated hour
 
 ## Automated checks
 
@@ -35,6 +36,8 @@ Compared with the [product targets](product.md#quality-goals).
 | Miami - Seattle, 3,302 mi | **7.8 s** | **312 ms** | 141 KB |
 
 Trips across the whole country miss the target. Most of the time is spent waiting for the routing service. Chicago - Buffalo, Kansas City - Denver and Minneapolis - Seattle took 5.3 to 5.5 s before the last speed improvements.
+
+**Departure advisor, 2026-12-26.** Time added to a repeated plan on the same laptop: about 20 ms for the size of Chicago - Wilmington, and 90 ms for Miami - Seattle.
 
 **Hosting size, 2026-12-26.** The same image and laptop, limited to 512 MB and part of a processor. Chicago - Wilmington, one run each.
 

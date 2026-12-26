@@ -46,7 +46,7 @@ function open() {
 }
 
 const compare = () => screen.getByRole('button', { name: 'Find the safest route' })
-const findRecommendation = () => screen.findByRole('region', { name: 'Fastest route' })
+const findRecommendation = () => screen.findByRole('region', { name: 'Via Carson City, Nevada' })
 
 async function changed(change: (plan: Plan) => void) {
   const plan = structuredClone(recordedPlan)
@@ -60,8 +60,8 @@ test('opens with a real trip and explains the recommendation', async () => {
   open()
 
   const sign = within(await findRecommendation())
-  expect(sign.getByText('Arrive Sat 1:36 PM')).toBeTruthy()
-  expect(sign.getByText('Via Carson City, Nevada has 20 miles of No Travel weather.')).toBeTruthy()
+  expect(sign.getByText('Arrive Sat 2:45 PM')).toBeTruthy()
+  expect(sign.getByText('Severe miles: 0, against 25 on Fastest route.')).toBeTruthy()
   expect(sent).toMatchObject([{ load_weight_lb: 42_000, checkpoint_interval_miles: 25 }])
 })
 
@@ -69,10 +69,10 @@ test('choosing another route shows its checkpoints', async () => {
   open()
   await findRecommendation()
 
-  fireEvent.click(screen.getByRole('button', { name: 'Via Carson City, Nevada' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Via Yuba City, California' }))
 
   const list = within(screen.getByRole('region', { name: 'Weather along route 3' }))
-  const checkpoint = list.getByRole('button', { name: /^Mile 110.*No Travel.*Snow$/ })
+  const checkpoint = list.getByRole('button', { name: /^Mile 125.*Severe.*Snow$/ })
   expect(checkpoint.getAttribute('aria-expanded')).toBe('false')
   fireEvent.click(checkpoint)
   expect(checkpoint.getAttribute('aria-expanded')).toBe('true')
@@ -99,7 +99,7 @@ test('finds a place with the keyboard and plans from there', async () => {
   })
   // The form makes room for the answer, and the focus moves there.
   await screen.findByRole('button', { name: /^Denver to Reno.*Change$/ })
-  expect(document.activeElement?.textContent).toBe('Fastest route')
+  expect(document.activeElement?.textContent).toBe('Via Carson City, Nevada')
 })
 
 test('says when no place is found, and does not plan without one', async () => {
@@ -134,7 +134,7 @@ test('a failure keeps the last plan and can be retried', async () => {
   fireEvent.click(compare())
   const alert = await screen.findByRole('alert')
   expect(alert.textContent).toContain('The weather service is not answering.')
-  expect(screen.getByRole('region', { name: 'Fastest route' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: 'Via Carson City, Nevada' })).toBeTruthy()
 
   answerPlan = ok(recordedPlan)
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
@@ -209,10 +209,42 @@ test('a missing forecast is shown as Unknown, not as a safe or unsafe route', as
   expect(screen.getByRole('heading', { name: 'No route can be recommended' })).toBeTruthy()
   const miles = screen.getAllByRole('list', { name: 'Miles at each risk level' })
   expect(miles.map((list) => list.textContent)).toEqual([
+    '?Unknown 162 mi',
     '?Unknown 132 mi',
     '?Unknown 164 mi',
-    '?Unknown 162 mi',
   ])
+})
+
+test('suggests a better time to leave, and plans the trip for it', async () => {
+  open()
+  await findRecommendation()
+
+  const advice = within(screen.getByRole('region', { name: 'When to leave' }))
+  expect(advice.getByText(/^Leave 4 h later, Sat 3:00 PM/)).toBeTruthy()
+  expect(advice.getByText(/High risk miles drop from 50 to 0/)).toBeTruthy()
+
+  fireEvent.click(advice.getByRole('button', { name: 'Use this departure' }))
+  await waitFor(() => {
+    expect(sent.at(-1)).toMatchObject({
+      departure_local: '2026-12-26T15:00:00',
+      load_weight_lb: 42_000,
+    })
+  })
+})
+
+test.each([
+  ['moderate', /^Your time is fine/],
+  ['severe', /^Waiting does not help/],
+] as const)('does not suggest waiting when nothing is better than %s', async (level, text) => {
+  await changed(({ departures }) => {
+    departures.first_without_severe = level === 'severe' ? null : 0
+    departures.lowest_risk = 0
+    for (const option of departures.options) option.worst_level = level
+  })
+
+  const advice = screen.getByRole('region', { name: 'When to leave' })
+  expect(within(advice).getByText(text)).toBeTruthy()
+  expect(within(advice).queryByRole('button', { name: 'Use this departure' })).toBeNull()
 })
 
 test('says how old a stale forecast is', async () => {

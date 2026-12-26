@@ -1,13 +1,15 @@
 import copy
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
 import jsonschema
 import pytest
+from django.utils import timezone
 from drf_spectacular.generators import SchemaGenerator
 from rest_framework.test import APIClient
 
+from planner.api.inputs import later_departures
 from tests.fakes import FakeWeather
 
 URL = "/api/trips/plan"
@@ -100,6 +102,47 @@ def test_heatmap_tables_have_a_value_for_every_hour_and_cell(
     ):  # fmt: skip
         assert len(heatmap[name]) == 49
         assert {len(row) for row in heatmap[name]} == {len(heatmap["cells"])}
+
+
+def test_each_departure_can_be_planned_and_gives_the_same_result(
+    api_client: APIClient, trip: Any, weather: FakeWeather
+) -> None:
+    weather.extra_wind = lambda place, hour: 50.0 if hour < 40 else 0.0
+    body = plan(api_client, trip)
+    options = body["departures"]["options"]
+
+    assert len(options) == 49
+    assert options[0]["departure"] == body["heatmap"]["hours"][0]
+    better = options[body["departures"]["first_without_severe"]]
+    assert body["recommendation"]["route_id"] is None
+    assert better["worst_level"] == "low"
+
+    again = plan(api_client, {**trip, "departure_local": better["departure_local"]})
+    best = again["routes"][0]
+    assert again["heatmap"]["hours"][0] == better["departure"]
+    assert again["recommendation"]["route_id"] == better["route_id"] == best["id"]
+    assert best["miles_by_level"] == better["miles_by_level"]
+    assert best["arrival"] == better["arrival"]
+
+
+def test_departures_stop_where_the_form_does(api_client: APIClient, trip: Any) -> None:
+    zone = ZoneInfo("America/Chicago")
+    leaving = datetime.now(zone) + timedelta(days=6, hours=20, minutes=1)
+    trip["departure_local"] = leaving.replace(tzinfo=None).isoformat()
+
+    assert len(plan(api_client, trip)["departures"]["options"]) == 4
+
+
+def test_an_hour_that_happens_twice_is_offered_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    zone = ZoneInfo("America/Chicago")
+    # Clocks go back at 2:00 on 1 November 2026.
+    departure = datetime(2026, 10, 31, 23, tzinfo=zone).astimezone(UTC)
+    monkeypatch.setattr(timezone, "now", lambda: departure)
+
+    later = later_departures(departure, zone)
+
+    assert [time.astimezone(zone).hour for time in later[:3]] == [0, 1, 2]
+    assert len(later) == 47
 
 
 def test_the_legend_uses_the_level_order(api_client: APIClient, trip: Any) -> None:

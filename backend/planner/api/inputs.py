@@ -4,6 +4,7 @@ import math
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from django.utils import timezone
 from rest_framework import serializers
@@ -18,6 +19,7 @@ from planner.services.trip_planner import TripRequest
 MAX_BODY_BYTES = 10_000
 MAX_LOAD_LB = 80_000
 MAX_DAYS_AHEAD = 7
+HOURS_TO_COMPARE = 48
 # Time passes between opening the form and sending it.
 PAST_ALLOWED = timedelta(minutes=10)
 
@@ -91,7 +93,7 @@ class TripInput(serializers.Serializer[Any]):
             problem = f"Choose a time within the next {MAX_DAYS_AHEAD} days."
         if problem:
             raise serializers.ValidationError({"departure_local": problem})
-        return {**attrs, "departure": departure}
+        return {**attrs, "departure": departure, "later": later_departures(departure, zone)}
 
     def to_trip(self) -> TripRequest:
         data = self.validated_data
@@ -101,11 +103,20 @@ class TripInput(serializers.Serializer[Any]):
             departure=data["departure"],
             load_lb=data["load_weight_lb"],
             checkpoint_interval_miles=data["checkpoint_interval_miles"],
+            later_departures=data["later"],
         )
 
 
 class PlaceQuery(serializers.Serializer[Any]):
     q = serializers.CharField(min_length=2, max_length=200, help_text="Part of a name or address.")
+
+
+def later_departures(departure: datetime, zone: ZoneInfo) -> tuple[datetime, ...]:
+    """Each of the next hours that could also be chosen in the form."""
+    last = timezone.now() + timedelta(days=MAX_DAYS_AHEAD)
+    times = (departure + timedelta(hours=hour) for hour in range(1, HOURS_TO_COMPARE + 1))
+    # When clocks go back, the second of two equal times cannot be entered.
+    return tuple(time for time in times if time <= last and not time.astimezone(zone).fold)
 
 
 def _coordinate(place: dict[str, Any]) -> Coordinate:

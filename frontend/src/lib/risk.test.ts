@@ -28,7 +28,7 @@ test.each([
 test('finds the first checkpoint with the worst weather', () => {
   const [route] = recordedPlan.routes
   if (!route) throw new Error('The recording has no route')
-  expect(worstCheckpoint(route)).toMatchObject({ checkpoint: { level: 'severe' }, cause: 'snow' })
+  expect(worstCheckpoint(route)).toMatchObject({ checkpoint: { level: 'high' }, cause: 'rain' })
 
   const calm = route.checkpoints.map((checkpoint) => ({ ...checkpoint, level: 'low' as const }))
   expect(worstCheckpoint({ ...route, checkpoints: calm })).toBeNull()

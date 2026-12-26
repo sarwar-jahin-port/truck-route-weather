@@ -6,6 +6,7 @@ Usage: uv run python -m scripts.check_live_plans http://127.0.0.1:8000
 
 import sys
 import time
+from collections.abc import Iterator
 from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -38,7 +39,7 @@ def main(address: str) -> None:
             }
             plan, seconds, size = _plan(http, trip)
             _, again, _ = _plan(http, trip)
-            found = [*_problems(plan)]
+            found = [*_problems(plan), *_departure_problems(http, trip, plan)]
             if seconds > TARGET_SECONDS:
                 found.append(f"took over {TARGET_SECONDS:.0f} s")
             if again > CACHED_TARGET_SECONDS:
@@ -53,6 +54,9 @@ def main(address: str) -> None:
                 print(f"       {route['rank']}. {route['name']}: {miles}")
             choice = plan["recommendation"]
             print(f"       Recommended: {choice['route_id']}. {' '.join(choice['reasons'])}")
+            for name in ("first_without_severe", "lowest_risk"):
+                index = plan["departures"][name]
+                print(f"       {name}: {_describe(plan, index)}")
             time.sleep(SECONDS_BETWEEN_TRIPS)
     sys.exit(f"{problems} trips have problems." if problems else None)
 
@@ -71,6 +75,30 @@ def _plan(http: httpx.Client, trip: dict[str, Any]) -> tuple[dict[str, Any], flo
     if response.is_error:
         sys.exit(f"{response.status_code}: {response.text}")
     return response.json(), seconds, response.num_bytes_downloaded
+
+
+def _departure_problems(
+    http: httpx.Client, trip: dict[str, Any], plan: dict[str, Any]
+) -> Iterator[str]:
+    """Plan some of the other departures and compare. Routes and weather come from the cache."""
+    options, advice = plan["departures"]["options"], plan["departures"]
+    chosen = {0, 24, len(options) - 1, advice["lowest_risk"], advice["first_without_severe"] or 0}
+    for index in sorted(chosen):
+        option = options[index]
+        direct, _, _ = _plan(http, {**trip, "departure_local": option["departure_local"]})
+        best = direct["routes"][0]
+        if (best["id"], best["arrival"], best["miles_by_level"]) != (
+            option["route_id"], option["arrival"], option["miles_by_level"],
+        ):  # fmt: skip
+            yield f"departure {index} differs from planning it directly"
+
+
+def _describe(plan: dict[str, Any], index: int | None) -> str:
+    if index is None:
+        return "none"
+    option = plan["departures"]["options"][index]
+    miles = {level: m for level, m in option["miles_by_level"].items() if m}
+    return f"+{index} h, {option['departure_local']}, {option['route_id']}, {miles}"
 
 
 def _problems(plan: dict[str, Any]) -> list[str]:
