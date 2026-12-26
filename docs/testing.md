@@ -135,7 +135,18 @@ Whole trip with live services, in the Docker image limited to a tenth of a proce
 | Chicago - Wilmington | 19.6 s | 13.1 s |
 | Miami - Seattle | 53.9 s | 25.4 s |
 
-Routes, times, risk, checkpoints and recommendations are identical in all six recorded trips. The drawn lines keep slightly different points within the same accuracy, and one heatmap lost 3 of 151 cells at its outer edge. The real server is faster than this limit, and has not been measured with the change yet.
+Routes, times, risk, checkpoints and recommendations are identical in all six recorded trips. The drawn lines keep slightly different points within the same accuracy, and one heatmap lost 3 of 151 cells at its outer edge.
+
+On the free server, called from Dhaka. The new version ran on staging and version 1.0.0 on production, one after the other. One run each.
+
+| New trip (target 6 s) | Version 1.0.0 | New version |
+| --- | --- | --- |
+| Sacramento - Reno | 4.6 s | 3.5 s |
+| Chicago - Wilmington | 8.0 s | 5.9 s |
+| Kansas City - Denver | 8.0 s | 6.3 s |
+| Miami - Seattle | 23.4 s, measured earlier | **13.5 s** |
+
+With the weather already in memory, Chicago - Wilmington took 5.2 s and Kansas City - Denver 4.9 s. Staging and production share the weather limit, so testing one can make the other refuse trips.
 
 ### Heatmap
 
