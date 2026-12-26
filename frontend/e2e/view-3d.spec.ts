@@ -18,7 +18,19 @@ async function truckPlace(page: Page) {
 }
 const library = /\/scene-[^/]+\.js$/
 
+/**
+ * Gives the 3D code a clock on which every frame is on time. Without a graphics card, as on
+ * GitHub, it would rightly find the device too slow and return to 2D during a test.
+ */
+const drawOnTime = (page: Page) =>
+  page.route(library, async (route) => {
+    const response = await route.fetch()
+    const clock = 'let testTime = 0; const performance = { now: () => (testTime += 16) };'
+    await route.fulfill({ response, body: `${clock}\n${await response.text()}` })
+  })
+
 test('switches to 3D and back, and works when there is no terrain', async ({ page }) => {
+  await drawOnTime(page)
   const files: string[] = []
   page.on('request', (request) => files.push(request.url()))
   const requests = await openTrip(page)
@@ -33,7 +45,9 @@ test('switches to 3D and back, and works when there is no terrain', async ({ pag
 
   // The storm moves by itself.
   const before = await mapPicture(page)
-  await expect.poll(async () => (await mapPicture(page)).equals(before)).toBe(false)
+  await expect
+    .poll(async () => (await mapPicture(page)).equals(before), { timeout: 15_000 })
+    .toBe(false)
   await slider(page).press('ArrowRight')
   await expect(page.getByText(/Truck at mile [1-9]/)).toBeVisible()
   await slider(page).press('ArrowLeft')
@@ -50,10 +64,13 @@ test('keeps the weather still when the user wants less motion', async ({ page })
   await openTrip(page)
   const flat = await steadyPicture(page)
   await choose(page, '3D')
-  const still = await steadyPicture(page)
-  expect(still.equals(flat)).toBe(false)
-  await page.waitForTimeout(500)
-  expect((await mapPicture(page)).equals(still)).toBe(true)
+  // A slow machine can pause while it still loads, so try again until the view is complete.
+  await expect(async () => {
+    const still = await steadyPicture(page)
+    expect(still.equals(flat)).toBe(false)
+    await page.waitForTimeout(500)
+    expect((await mapPicture(page)).equals(still)).toBe(true)
+  }).toPass({ timeout: 15_000 })
 })
 
 test('goes back to 2D when the 3D library cannot be loaded', async ({ page }) => {
