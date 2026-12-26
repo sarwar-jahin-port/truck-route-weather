@@ -21,6 +21,11 @@ services:
       # Render is behind Cloudflare, which sets this itself.
       - key: VISITOR_ADDRESS_HEADER
         value: CF-Connecting-IP
+      # The weather relay, entered by hand in Render. Without them the API calls Open-Meteo itself.
+      - key: WEATHER_BASE_URL
+        sync: false
+      - key: WEATHER_API_KEY
+        sync: false
 
   - type: web
     name: truck-route-weather-staging

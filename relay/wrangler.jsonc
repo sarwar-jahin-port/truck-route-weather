@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "truck-route-weather-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Logs would contain the key and the places along a trip.
+  "observability": { "enabled": false },
+  "send_metrics": false,
+}

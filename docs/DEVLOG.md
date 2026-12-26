@@ -13,6 +13,30 @@ Entry format, one per reviewed piece of work:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-26 14:57: Weather relay
+
+- **Done:** A small Cloudflare Worker that passes forecast requests on to Open-Meteo, and the steps to set it up.
+- **Why:** Open-Meteo refuses trips from the shared addresses of the host, and counts Cloudflare Workers by their owner instead.
+- **Decided:**
+  - The API stays where it is. A free Worker may use only 10 ms of processing for each request, too little to plan a trip.
+  - The relay needs a key, serves only forecasts, and keeps no logs.
+- **Checked:**
+  - 9 tests cover the key, the path, refusals and outages.
+  - In Cloudflare's local runtime, four live trips were planned through it, from Dallas - Fort Worth to Miami - Seattle. A real refusal reached the user with its waiting time.
+- **Open:**
+  - Not deployed. Only a deployed relay can show that Open-Meteo counts it separately.
+  - Render still sleeps when idle and is slow.
+
+## 2026-12-26 02:33: Free hosting compared before the first release
+
+- **Done:** Compared six free hosts and three other ways to get weather data. Checked the requirements and each outage locally.
+- **Why:** New trips on staging are still refused, because the weather service counts requests by address and the host shares its addresses.
+- **Checked:**
+  - One new trip on staging was refused today.
+  - Every requirement works locally with live data, and every outage gives a clear message. See [testing.md](testing.md#before-the-first-release).
+- **Open:**
+  - The host has to be chosen. See [research.md](research.md#hosting).
+
 ## 2026-12-26 02:10: Weather heatmap and forecast slider
 
 - **Done:** Shaded weather along the routes for 48 hours, with a slider, play button, truck marker and a choice of overall risk, wind, rain or snow.
