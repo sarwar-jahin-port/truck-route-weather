@@ -85,7 +85,21 @@ Checked on 2026-12-26 with live data, on a laptop.
 
 The failures were simulated with an unreachable address. Each error can be retried.
 
-Requirements R1 to R3 and R5 to R7 were walked through in Chrome with a Chicago - Wilmington trip: a new plan took 3.8 s, gave three routes and 32 checkpoints with a forecast each, and the slider made no API requests. R4 is covered by the boundary tests. **This was not possible on staging**, where the weather service still refuses new trips.
+Requirements R1 to R3 and R5 to R7 were walked through in Chrome with a Chicago - Wilmington trip: a new plan took 3.8 s, gave three routes and 32 checkpoints with a forecast each, and the slider made no API requests. R4 is covered by the boundary tests.
+
+**On staging, with the [weather relay](operations.md#set-up-the-weather-relay).** The same walkthrough passed in Chrome, and an accessibility scan (axe) found no violations at 1440 x 900 and 390 x 844.
+
+| Trip | New plan (target 6 s) | Repeated |
+| --- | --- | --- |
+| Dallas - Fort Worth | 2.5 s | 0.3 s |
+| Kansas City - Denver | 3.4 s | not measured |
+| Chicago - Wilmington | 3.7 s | 1.2 s |
+| Chicago - Wilmington, every 10 miles | 7.9 s | not measured |
+| Miami - Seattle | **23.5 s** | 2.3 s |
+
+Every weather request seen at the relay succeeded and used 3 ms of processing or less, of the 10 ms allowed. The opening trip was on screen 3 s after opening the page, with the server already awake.
+
+The weather service allows 600 places a minute. Chicago - Wilmington needs 124 and Miami - Seattle most of them, so trips straight after a cross-country one are refused for up to a minute.
 
 ### Heatmap
 

@@ -1,6 +1,6 @@
 """Place search from a Photon server, or from Open-Meteo, which knows no street addresses."""
 
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -47,9 +47,25 @@ class OpenMeteoPlaces:
 
     def search(self, text: str) -> list[Place]:
         """Matches, best first."""
-        # Parks, airports and hills are left out below, so ask for more than are shown.
-        params = {"name": text, "count": str(4 * RESULTS), "language": "en"}
-        return _distinct(_search(self._http, "/v1/search", params, _read_open_meteo))
+        for name in _with_state_apart(text):
+            # Parks, airports and hills are left out below, so ask for more than are shown.
+            params = {"name": name, "count": str(4 * RESULTS), "language": "en"}
+            if places := _distinct(_search(self._http, "/v1/search", params, _read_open_meteo)):
+                return places
+        return []
+
+
+def _with_state_apart(text: str) -> Iterator[str]:
+    """The text, then with a comma before its last words, as in "Fargo, North Dakota".
+
+    Open-Meteo finds nothing when a town and its state are not separated by a comma.
+    """
+    yield text
+    words = text.split()
+    if "," not in text:
+        for state_words in (1, 2):
+            if len(words) > state_words:
+                yield f"{' '.join(words[:-state_words])}, {' '.join(words[-state_words:])}"
 
 
 def _search(

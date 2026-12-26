@@ -78,6 +78,33 @@ def test_the_fallback_lists_towns_but_not_parks_or_airports() -> None:
     assert distance_miles(denver.position, Coordinate(39.74, -104.98)) < 5
 
 
+@pytest.mark.parametrize(
+    ("text", "known_as", "asked"),
+    [
+        ("denver", "denver", 1),
+        ("denver co", "denver, co", 2),
+        ("salt lake city utah", "salt lake city, utah", 2),
+        ("fargo north dakota", "fargo, north dakota", 3),
+        ("nowhere, utah", None, 1),
+        ("nowhere", None, 1),
+    ],
+)
+def test_the_fallback_finds_a_town_and_state_without_a_comma(
+    text: str, known_as: str | None, asked: int
+) -> None:
+    names = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        names.append(request.url.params["name"])
+        if names[-1] == known_as:
+            return httpx.Response(200, content=(RECORDINGS / "open_meteo_denver.json").read_bytes())
+        return httpx.Response(200, json={"generationtime_ms": 0.1})
+
+    http = httpx.Client(base_url="https://places.test", transport=httpx.MockTransport(answer))
+    assert bool(OpenMeteoPlaces(http).search(text)) == (known_as is not None)
+    assert len(names) == asked
+
+
 def test_the_fallback_finding_nothing_is_not_an_error() -> None:
     assert fallback_search(httpx.Response(200, json={"generationtime_ms": 0.1})) == []
 

@@ -13,6 +13,19 @@ Entry format, one per reviewed piece of work:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-26 15:23: Staging works with the weather relay
+
+- **Done:** Tested the deployed relay with real trips and walked through every requirement on staging. Place search now finds "Wilmington Delaware" without a comma.
+- **Why:** Before the relay, almost every new trip on staging was refused. The search problem only shows online, where the second place search answers.
+- **Checked:**
+  - Five trips planned, from Dallas - Fort Worth to Miami - Seattle. The relay's live log shows the API's requests arriving and succeeding.
+  - No accessibility violations. Results are in [testing.md](testing.md#before-the-first-release).
+  - 303 backend tests pass, and the search fix works against the real service.
+- **Open:**
+  - The search fix is not on staging yet.
+  - Cross-country trips take far longer than the target, and use up a minute's weather allowance.
+  - The server still sleeps after 15 minutes without visitors.
+
 ## 2026-12-26 14:57: Weather relay
 
 - **Done:** A small Cloudflare Worker that passes forecast requests on to Open-Meteo, and the steps to set it up.
