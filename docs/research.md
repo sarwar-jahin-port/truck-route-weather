@@ -105,7 +105,7 @@ A virtual machine needs more setup than the others: Docker, HTTPS and updates.
 | --- | --- | --- |
 | Base map | OpenFreeMap | Style loads with no key; other sites may use it |
 | Terrain | Public elevation tiles on AWS (Terrarium format) | Tile loads with no key; other sites may use it |
-| Rain, snow, wind and truck | Three.js inside the MapLibre scene | [Documented by MapLibre](https://www.maplibre.org/maplibre-gl-js/docs/examples/add-3d-tiles-3d-objects-and-models-using-threejs/); speed not tested yet |
+| Rain, snow, wind and truck | Three.js inside the MapLibre scene | [Documented by MapLibre](https://www.maplibre.org/maplibre-gl-js/docs/examples/add-3d-tiles-3d-objects-and-models-using-threejs/); speeds are in [testing.md](testing.md#3d-view) |
 | Wind direction | Open-Meteo `wind_direction_10m` | Returned with the forecast |
 
 ## Ideas not taken forward

@@ -1,9 +1,10 @@
 import { Marker, type CanvasSource, type Map as MapLibreMap } from 'maplibre-gl'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import type { Plan } from '../../api/types'
 import { formatTime, zoneName } from '../../lib/format'
 import { truckAt } from '../trip-map/geometry'
+import { View3D, type Problem } from '../view-3d/View3D'
 import { createHeatmap, paint, scaleOf, valuesOf, type Layer } from './heatmap'
 import { Legend } from './Legend'
 
@@ -23,6 +24,8 @@ interface Props {
   plan: Plan | null
   routeId: string | null
   checkpoint: number | null
+  is3D: boolean
+  onProblem3D: (problem: Problem) => void
 }
 
 /**
@@ -30,7 +33,7 @@ interface Props {
  * nowhere above, so moving the slider does not touch the cards. Every hour came with the plan, so
  * it does not call the API either.
  */
-export function ForecastSlider({ map, plan, routeId, checkpoint }: Props) {
+export function ForecastSlider({ map, plan, routeId, checkpoint, is3D, onProblem3D }: Props) {
   const [hour, setHour] = useState(0)
   const [layer, setLayer] = useState<Layer | null>('risk')
   const [isPlaying, setIsPlaying] = useState(false)
@@ -110,14 +113,14 @@ export function ForecastSlider({ map, plan, routeId, checkpoint }: Props) {
   }, [map, plan, picture, layer, hour])
 
   const moment = hours[hour]
-  const truck = route && moment ? truckAt(route, moment) : null
+  const truck = route && moment ? truckAt(route, Date.parse(moment)) : null
   const [lon, lat] = truck?.position ?? []
-  const truckMarker = useRef<Marker>(null)
+  const truckMarker = useMemo(() => new Marker({ element: truckElement() }), [])
+  // The 3D view has a truck of its own.
   useEffect(() => {
-    if (!map || lon === undefined || lat === undefined) return
-    truckMarker.current ??= new Marker({ element: truckElement() })
-    truckMarker.current.setLngLat([lon, lat]).addTo(map)
-  }, [map, lon, lat])
+    if (!map || is3D || lon === undefined || lat === undefined) truckMarker.remove()
+    else truckMarker.setLngLat([lon, lat]).addTo(map)
+  }, [truckMarker, map, is3D, lon, lat])
 
   const time =
     plan && moment
@@ -132,6 +135,13 @@ export function ForecastSlider({ map, plan, routeId, checkpoint }: Props) {
   return (
     <>
       <Legend layer={layer ?? 'risk'} limits={plan?.legend} />
+      {is3D && map && plan && route && picture && (
+        <View3D
+          {...{ map, plan, route, hour, layer }}
+          heatmap={picture.heatmap}
+          onProblem={onProblem3D}
+        />
+      )}
       <section className="forecast" aria-label="Weather over the next 48 hours">
         <button
           type="button"

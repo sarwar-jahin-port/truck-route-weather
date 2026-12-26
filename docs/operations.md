@@ -74,7 +74,7 @@ To roll back, redeploy the previous tag.
 | "The weather service is not answering" on every new trip | The relay refuses the API | Check that `WEATHER_API_KEY` and `RELAY_KEY` are the same |
 | Place search finds cities but no street addresses | Photon is refusing the server, so the fallback answers | None; Photon is tried again every 10 minutes |
 | Stale weather banner | Weather provider is down | None needed for up to 6 hours |
-| 3D view has no terrain | Elevation tiles are unavailable | None; the 2D map is unaffected |
+| 3D view has no terrain | Elevation tiles are unavailable | None; the 3D view stays flat, and the 2D map is unaffected |
 | No routes for any trip | Routing server is down | Point `ROUTING_BASE_URL` to another OSRM server |
 | Frontend loads but every request fails | CORS or API address | Check `CORS_ALLOWED_ORIGINS` and `VITE_API_BASE_URL` |
 

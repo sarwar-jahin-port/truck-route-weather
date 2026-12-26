@@ -72,13 +72,18 @@ The 3D view adds to the 2D map and uses the same data.
 | Terrain and tilted camera | Real elevation data |
 | Rain and snow | Forecast rate at that place and hour |
 | Wind streaks | Forecast speed and direction |
-| Truck | Position at the slider's hour |
+| Truck | Position at the slider's hour, facing along the road |
 
 - MapLibre draws the terrain. One Three.js layer draws the weather and truck in the same scene.
-- Three.js loads after the 2D map is usable, so it does not delay the first result.
-- Users can switch between 2D and 3D. The app starts in 2D when WebGL 2 is missing or reduced motion is set, and returns to 2D if frames stay slow.
-- Animation stops when the tab is hidden.
-- Terrain height is exaggerated for legibility, and the interface says so.
+- The app starts in 2D. Three.js and the terrain load when the user switches to 3D, so they do not delay the first result.
+- The view opens at the truck and moves only when the truck would leave the middle of the map. Going back to 2D shows the whole trip again.
+- Heavier rain or snow draws more drops or flakes, up to the No Travel limit from the API. Faster wind draws more and longer streaks.
+- Weather is blended between cells and fades with distance from the routes in the same way as the shading. Nothing is drawn where the forecast is Unknown.
+- The slider and the choice of risk, wind, rain, snow or off work in both views.
+- The app returns to 2D, and says why, when the view stays under 20 frames a second for about 5 seconds, when Three.js cannot load, or when the browser takes the graphics card away.
+- With reduced motion, the weather is a still picture and the truck jumps instead of driving.
+- Animation stops when the tab is hidden or when there is nothing to move.
+- Heights are drawn 5 times taller for legibility, and the interface says so. The truck is drawn far larger than life.
 
 ## Visual rules
 

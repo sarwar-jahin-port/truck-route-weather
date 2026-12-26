@@ -5,7 +5,14 @@ import { recordedPlan } from '../../test/plan'
 import { ForecastSlider } from './ForecastSlider'
 
 const best = recordedPlan.routes[0]
-const props = { map: null, plan: recordedPlan, routeId: best?.id ?? '', checkpoint: null }
+const props = {
+  map: null,
+  plan: recordedPlan,
+  routeId: best?.id ?? '',
+  checkpoint: null,
+  is3D: false,
+  onProblem3D: () => undefined,
+}
 
 beforeEach(() => {
   vi.useFakeTimers()
