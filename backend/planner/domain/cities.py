@@ -3,7 +3,7 @@
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 
-from planner.domain.geo import Coordinate, NearbyPoints, distance_miles, points_every
+from planner.domain.geo import Coordinate, NearbyPoints, distance_miles
 from planner.domain.routes import Route
 
 # A city is beside the corridor if passing through it adds at most this much straight distance.
@@ -73,9 +73,12 @@ def best_detour(
     min_off_route = max(MIN_OFF_ROUTE_MILES, MIN_OFF_ROUTE_SHARE * direct_miles)
 
     best: tuple[float, Detour] | None = None
-    for detour in detours:
-        if detour.seconds > max_seconds:
-            continue
+    for detour in sorted(detours, key=lambda detour: detour.seconds):
+        # Finding the distance is slow. No later detour could win, even with the full reward.
+        if detour.seconds > max_seconds or (
+            best and detour.seconds / fastest - OFF_ROUTE_WEIGHT * OFF_ROUTE_SHARE_CAP >= best[0]
+        ):
+            break
         off_route = min(distance_miles(detour.position, point) for point in road_points)
         if off_route < min_off_route:
             continue
@@ -90,9 +93,9 @@ def distinguishing_city(
     route: Route, others: Sequence[Route], cities: Sequence[City]
 ) -> City | None:
     """The largest city on this route that is on none of the others."""
-    on_route = NearbyPoints(ON_ROUTE_MILES, points_every(route.points, 2.0))
+    on_route = NearbyPoints(ON_ROUTE_MILES, route.mile_points[::2])
     elsewhere = NearbyPoints(
-        ON_ROUTE_MILES, (point for other in others for point in points_every(other.points, 2.0))
+        ON_ROUTE_MILES, (point for other in others for point in other.mile_points[::2])
     )
     matches = [
         city
