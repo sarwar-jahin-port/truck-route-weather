@@ -6,7 +6,7 @@
 | Provider | Unit conversion, gaps, timeouts, 429, using recorded responses | pytest |
 | API | Validation, response shape, error codes | pytest |
 | Frontend | Slider logic, heatmap blending, wind direction, slow-frame check, states | Vitest |
-| Browser | Plan a trip; move the slider with zero requests to the API; switch between 2D and 3D, and each way back to 2D | Playwright |
+| Browser | Plan a trip; move the slider with zero requests to the API; switch between 2D and 3D, and each way back to 2D; use the sheet and the trip form on a phone | Playwright |
 
 ## Cases that must exist
 

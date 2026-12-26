@@ -45,7 +45,7 @@ function open() {
   )
 }
 
-const compare = () => screen.getByRole('button', { name: 'Compare routes' })
+const compare = () => screen.getByRole('button', { name: 'Find the safest route' })
 const findRecommendation = () => screen.findByRole('region', { name: 'Fastest route' })
 
 async function changed(change: (plan: Plan) => void) {
@@ -71,7 +71,7 @@ test('choosing another route shows its checkpoints', async () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'Via Carson City, Nevada' }))
 
-  const list = within(screen.getByRole('region', { name: 'Checkpoints on route 3' }))
+  const list = within(screen.getByRole('region', { name: 'Weather along route 3' }))
   const checkpoint = list.getByRole('button', { name: /^Mile 110.*No Travel.*Snow$/ })
   expect(checkpoint.getAttribute('aria-expanded')).toBe('false')
   fireEvent.click(checkpoint)
@@ -98,7 +98,7 @@ test('finds a place with the keyboard and plans from there', async () => {
     })
   })
   // The form makes room for the answer, and the focus moves there.
-  await screen.findByRole('button', { name: 'Change trip' })
+  await screen.findByRole('button', { name: /^Denver to Reno.*Change$/ })
   expect(document.activeElement?.textContent).toBe('Fastest route')
 })
 

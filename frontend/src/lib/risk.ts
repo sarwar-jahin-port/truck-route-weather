@@ -59,3 +59,21 @@ export function describeCauses({ causes }: Checkpoint): string {
   const text = causes.map((cause) => (cause === 'load' ? 'load in wind' : cause)).join(' and ')
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
+
+export interface Worst {
+  index: number
+  checkpoint: Checkpoint
+  /** Such as "snow", or an empty string. */
+  cause: string
+}
+
+/** The first checkpoint at the route's highest level. Null when every level is Low or Unknown. */
+export function worstCheckpoint({ checkpoints }: Route): Worst | null {
+  const rank = ({ level }: Checkpoint) => (level === 'unknown' ? 0 : LEVEL_ORDER.indexOf(level))
+  const index = checkpoints.findIndex(
+    (checkpoint) => rank(checkpoint) === Math.max(...checkpoints.map(rank)),
+  )
+  const checkpoint = checkpoints[index]
+  if (!checkpoint || rank(checkpoint) === 0) return null
+  return { index, checkpoint, cause: describeCauses(checkpoint).toLowerCase() }
+}

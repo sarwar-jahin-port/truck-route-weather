@@ -19,7 +19,7 @@ import type { Plan } from '../../api/types'
 import { formatTime } from '../../lib/format'
 import { describeCauses, LEVEL_ORDER, LEVELS } from '../../lib/risk'
 import { ForecastSlider } from '../forecast-slider/ForecastSlider'
-import { allowTurning, HEIGHT_FACTOR } from '../view-3d/terrain'
+import { allowTurning, HEIGHT_FACTOR, keepInView } from '../view-3d/terrain'
 import type { Problem } from '../view-3d/View3D'
 import { labelPositions, linesByLevel } from './geometry'
 
@@ -32,6 +32,10 @@ const INK = '#14211c'
 const TAP_REACH_PX = 10
 const SMALL_MAP_PX = 640
 const CREDITS_MS = 6000
+const NO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 }
+// The bars above and below the map on a phone, as in styles.css.
+const PHONE_PADDING = { top: 124, bottom: 252, left: 0, right: 0 }
+const MAP_ONLY_PADDING = { top: 60, bottom: 96, left: 0, right: 0 }
 const PROBLEMS: Record<Problem, string> = {
   slow: '3D was too slow on this device, so this is the 2D map.',
   failed: '3D could not be shown, so this is the 2D map.',
@@ -49,12 +53,16 @@ interface Props {
   plan: Plan | null
   routeId: string | null
   checkpoint: number | null
+  /** The map is under the other parts of the page, which leave less of it to see. */
+  isPhone: boolean
+  isMapOnly: boolean
+  onMapOnly: (isMapOnly: boolean) => void
   onSelectRoute: (id: string) => void
   onSelectCheckpoint: (index: number | null) => void
 }
 
 export default function TripMap(props: Props) {
-  const { plan, routeId, checkpoint } = props
+  const { plan, routeId, checkpoint, isPhone, isMapOnly } = props
   const container = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -136,6 +144,11 @@ export default function TripMap(props: Props) {
     }
   }, [attempt])
 
+  // Keeps whatever the map shows out from under the bars and the sheet.
+  useEffect(() => {
+    map?.setPadding(!isPhone ? NO_PADDING : isMapOnly ? MAP_ONLY_PADDING : PHONE_PADDING)
+  }, [map, isPhone, isMapOnly])
+
   // Show the whole trip when a new plan arrives, and after the 3D view, which stays near the truck.
   useEffect(() => {
     if (!map || !plan || is3D) return
@@ -143,16 +156,18 @@ export default function TripMap(props: Props) {
     for (const route of plan.routes) {
       for (const [lon, lat] of route.line) bounds.extend([lon ?? 0, lat ?? 0])
     }
+    // After a phone is turned, the map has not seen its new size yet.
+    map.resize()
     map.fitBounds(bounds, {
       // The zoom buttons are on the right.
       padding:
         map.getContainer().clientWidth > SMALL_MAP_PX
           ? 56
-          : { top: 32, bottom: 32, left: 32, right: 64 },
+          : { top: 52, bottom: 20, left: 28, right: 28 },
       maxZoom: 11,
       pitch: 0,
     })
-  }, [map, plan, is3D])
+  }, [map, plan, is3D, isPhone])
 
   useEffect(() => {
     if (!map || !plan) return
@@ -236,8 +251,7 @@ export default function TripMap(props: Props) {
       .setLngLat([chosen.lon, chosen.lat])
       .setDOMContent(text)
       .addTo(map)
-    if (!map.getBounds().contains([chosen.lon, chosen.lat]))
-      map.easeTo({ center: [chosen.lon, chosen.lat] })
+    keepInView(map, [chosen.lon, chosen.lat])
     return () => {
       popup.remove()
     }
@@ -258,6 +272,25 @@ export default function TripMap(props: Props) {
           setProblem(found)
         }}
       />
+      <button
+        type="button"
+        className="map-only"
+        aria-pressed={isMapOnly}
+        aria-label="Full-screen map"
+        onClick={() => {
+          props.onMapOnly(!isMapOnly)
+        }}
+      >
+        <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d={
+              isMapOnly
+                ? 'M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5'
+                : 'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5'
+            }
+          />
+        </svg>
+      </button>
       {map && plan && (
         <fieldset className="segments view-switch">
           <legend className="visually-hidden">Map view</legend>

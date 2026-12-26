@@ -13,6 +13,20 @@ Entry format, one per reviewed piece of work:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-26 17:15: Phone layout like a navigation app
+
+- **Done:** On phones the map fills the screen. The trip, kinds of weather, time and answer float on it, and details come up in a sheet. A button leaves only the map.
+- **Why:** The map had a third of the screen, the answer needed scrolling, and first-time users were not told where to enter a trip.
+- **Built:**
+  - The sheet uses the browser's own scrolling and snapping instead of a drag library.
+  - The recommendation names the worst weather on the way. Wording is plainer: "Find the safest route", "Weather along route 1", average risk "of 4".
+  - The app can be added to the home screen.
+- **Checked:**
+  - Screens of 320, 390 and 844 px wide and a desktop, with loading, error and no-safe-route states. The accessibility scan finds no violations.
+  - New browser tests cover the sheet, the full-screen map and planning a trip on a phone.
+- **Fixed on the way:** Choosing the worst weather could raise the sheet over the map. Turning the phone upright could open the form, and turning it sideways left the route outside the map.
+- **Open:** Not tried on a real phone or in Safari.
+
 ## 2026-12-26 17:00: 3D view
 
 - **Done:** The map can switch to 3D: real terrain, a truck that drives along the route with the slider, and moving rain, snow and wind from the forecast.
