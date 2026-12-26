@@ -5,12 +5,12 @@
 | Environment | Branch | Purpose |
 | --- | --- | --- |
 | Local | Any | Development |
-| Staging | `dev` | Check finished work together |
-| Production | `main` | Live app |
+| [Staging](https://truck-route-weather-staging.onrender.com) | `dev` | Check finished work together |
+| [Production](https://truck-route-weather-live.onrender.com) | `main` | Live app |
 
-Both apps run on Render, described in [render.yaml](../render.yaml): the API from its Dockerfile, and the frontend as static files. Render deploys `dev` after its automated checks pass. Production will be added with the first release.
+Both apps run on Render: the API from its Dockerfile, and the frontend as static files. Staging is described in [render.yaml](../render.yaml) and production in [render.production.yaml](../render.production.yaml). Render deploys each branch after its automated checks pass.
 
-Staging uses the free plan, so expect it to be slow. With a tenth of a processor, about what that plan has, a new trip took 28 s locally, and 63 s across the country. It also sleeps after 15 minutes without visitors and takes about a minute to wake. The project uses free services only. Other free hosts were [compared](research.md#hosting) before the first release. See the [measurements](testing.md#measured-results). See [CONTRIBUTING.md](../CONTRIBUTING.md) for how changes move between branches.
+Both use the free plan, so expect them to be slow. With a tenth of a processor, about what that plan has, a new trip took 28 s locally, and 63 s across the country. They also sleep after 15 minutes without visitors and take about a minute to wake. Together they may run 750 hours a month, and they share the relay's weather limits. The project uses free services only. Other free hosts were [compared](research.md#hosting) before the first release. See the [measurements](testing.md#measured-results). See [CONTRIBUTING.md](../CONTRIBUTING.md) for how changes move between branches.
 
 ## Configuration
 
@@ -33,6 +33,15 @@ Staging uses the free plan, so expect it to be slow. With a tenth of a processor
 3. If Render adds letters to an address because the name is taken, correct the addresses in `render.yaml`.
 4. From `backend`, plan real trips with `uv run python -m scripts.check_live_plans https://truck-route-weather-api-staging.onrender.com`.
 
+## Set up production
+
+Do this once, after the first merge into `main`.
+
+1. In Render, choose New > Blueprint, connect this repository, select the `main` branch and enter `render.production.yaml` as the Blueprint Path.
+2. Render asks for `WEATHER_BASE_URL` and `WEATHER_API_KEY`. Enter the same values as on staging.
+3. Check that both services are free and that their names have no added letters, then deploy.
+4. Plan real trips with the script above, using `https://truck-route-weather-api-live.onrender.com`.
+
 ## Set up the weather relay
 
 Open-Meteo limits free use by address, and Render shares its addresses with other customers. The relay in `relay` is a small Cloudflare Worker that passes forecast requests on, because Open-Meteo counts Workers by their owner. It needs a free Cloudflare account.
@@ -52,7 +61,7 @@ To try it locally, put `RELAY_KEY=anything` in `relay/.dev.vars`, run `npm run d
 
 1. Automated checks pass on `dev`.
 2. Plan a trip, move the slider and trigger one error on staging.
-3. Merge `dev` into `main` and tag it.
+3. Merge `dev` into `main` and tag it. Render deploys it after the checks pass.
 4. Repeat step 2 on production.
 
 To roll back, redeploy the previous tag.

@@ -13,6 +13,15 @@ Entry format, one per reviewed piece of work:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-26 15:42: Production setup
+
+- **Done:** The configuration and setup steps for production, and the live link in the README.
+- **Decided:**
+  - Production has its own file, so a push to `dev` cannot create or change it.
+  - The addresses end in `-live`, because the plain name is already used by someone on Render.
+- **Checked:** Both files match Render's published schema. With the production settings, the API image planned a live trip, refused other host names and did not accept staging's page. The frontend build calls only the production API.
+- **Open:** Production is created after the merge into `main`. Until then the live link does not work.
+
 ## 2026-12-26 15:23: Staging works with the weather relay
 
 - **Done:** Tested the deployed relay with real trips and walked through every requirement on staging. Place search now finds "Wilmington Delaware" without a comma.

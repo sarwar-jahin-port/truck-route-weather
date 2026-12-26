@@ -2,7 +2,11 @@
 
 Helps a truck driver choose the safest route, using the weather expected at each point when the truck gets there, the load weight and the travel time.
 
-**Status:** in development. See the [implementation plan](docs/implementation-plan.md) for progress and the [documentation](docs/README.md) for the design.
+**[Open the live app](https://truck-route-weather-live.onrender.com)** · [API reference](https://truck-route-weather-api-live.onrender.com/api/docs)
+
+It runs on free hosting that sleeps when nobody uses it, so the first trip can take about a minute.
+
+See the [documentation](docs/README.md) for the design and the [implementation plan](docs/implementation-plan.md) for what comes next.
 
 ## Run it locally
 
