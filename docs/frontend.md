@@ -23,6 +23,8 @@ The map fills the screen, as in a navigation app, and everything else floats on 
 - A colour scale from Low to No travel replaces the legend's letters, which need names to make sense.
 - The app can be added to the home screen and then opens without the browser's bars. It still needs a connection.
 
+"When to leave" follows the recommendation. It suggests a later departure only if that avoids High or worse weather. One bar for each hour shows the worst level by height as well as colour, and a slider over the bars reads any hour. "Use this departure" plans the trip for that time.
+
 After a trip is planned, the form shrinks to the trip bar with a "Change" button, so the answer comes first. On a phone it starts that way.
 
 The app opens with a real trip, planned live, so there is a result before anything is typed. It is Sacramento - Reno: short enough to plan quickly, over a mountain pass, and with three clearly different routes.

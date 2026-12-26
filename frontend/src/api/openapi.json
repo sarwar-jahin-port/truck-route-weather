@@ -240,6 +240,74 @@
                     "weather"
                 ]
             },
+            "DepartureOutput": {
+                "type": "object",
+                "properties": {
+                    "departure": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "departure_local": {
+                        "type": "string",
+                        "description": "On the clocks at the origin. Plan the trip with this value for the details."
+                    },
+                    "arrival": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "route_id": {
+                        "type": "string",
+                        "description": "The best route at this time, even if it is unsafe."
+                    },
+                    "worst_level": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RiskLevelName"
+                            }
+                        ],
+                        "description": "On that route. unknown if part of the forecast is missing.\n\n* `low` - low\n* `moderate` - moderate\n* `high` - high\n* `severe` - severe\n* `no_travel` - no_travel\n* `unknown` - unknown"
+                    },
+                    "miles_by_level": {
+                        "$ref": "#/components/schemas/MilesByLevelOutput"
+                    }
+                },
+                "required": [
+                    "arrival",
+                    "departure",
+                    "departure_local",
+                    "miles_by_level",
+                    "route_id",
+                    "worst_level"
+                ]
+            },
+            "DeparturesOutput": {
+                "type": "object",
+                "properties": {
+                    "options": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DepartureOutput"
+                        },
+                        "description": "The chosen departure, then each of the next 48 hours that can be planned."
+                    },
+                    "first_without_severe": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Position of the first option without Severe, No Travel or Unknown miles."
+                    },
+                    "lowest_risk": {
+                        "type": "integer",
+                        "description": "Position of the option with the fewest dangerous miles, the earliest if equal."
+                    }
+                },
+                "required": [
+                    "first_without_severe",
+                    "lowest_risk",
+                    "options"
+                ]
+            },
             "ErrorOutput": {
                 "type": "object",
                 "properties": {
@@ -585,6 +653,9 @@
                     "recommendation": {
                         "$ref": "#/components/schemas/RecommendationOutput"
                     },
+                    "departures": {
+                        "$ref": "#/components/schemas/DeparturesOutput"
+                    },
                     "heatmap": {
                         "$ref": "#/components/schemas/HeatmapOutput"
                     },
@@ -596,6 +667,7 @@
                     }
                 },
                 "required": [
+                    "departures",
                     "destination",
                     "heatmap",
                     "legend",

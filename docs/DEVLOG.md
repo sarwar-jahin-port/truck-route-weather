@@ -13,6 +13,21 @@ Entry format, one per reviewed piece of work:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-26 17:37: Departure advisor
+
+- **Done:** Each plan now says whether leaving later is safer, for example "Leave 4 h later: High risk miles drop from 50 to 0". Any of the next 48 hours can be compared and chosen.
+- **Why:** The best route through a storm is often the same road a few hours later.
+- **Built:**
+  - Every hour is scored with the existing rules in the same request, using the forecast already fetched.
+  - A later time is suggested only if it avoids High or worse weather.
+- **Checked:**
+  - All 49 departures equal planning each trip directly, also on three live trips. Choosing one live took 0.3 s.
+  - It adds about 20 ms to a 750-mile trip and 90 ms across the country.
+- **Fixed on the way:**
+  - Routes were remembered by calendar day, so another day started a new search that could find other routes. They are now remembered by the winter closures near the trip.
+  - On phones 320 px wide, the results were cut off at the right.
+- **Open:** Earlier departures than the chosen one are not compared.
+
 ## 2026-12-26 17:15: Phone layout like a navigation app
 
 - **Done:** On phones the map fills the screen. The trip, kinds of weather, time and answer float on it, and details come up in a sheet. A button leaves only the map.

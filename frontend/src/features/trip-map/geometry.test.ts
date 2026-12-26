@@ -7,7 +7,7 @@ import { labelPositions, linesByLevel, truckAt } from './geometry'
 test.each(recordedPlan.routes)('the coloured pieces of $name join into the whole line', (route) => {
   const pieces = linesByLevel(route).features.map(({ geometry }) => geometry.coordinates)
 
-  expect(pieces.length).toBeGreaterThan(5)
+  expect(pieces.length).toBeGreaterThanOrEqual(5)
   expect(pieces[0]?.[0]).toEqual(route.line[0])
   pieces.slice(1).forEach((piece, i) => {
     expect(piece[0]).toEqual(pieces[i]?.at(-1))

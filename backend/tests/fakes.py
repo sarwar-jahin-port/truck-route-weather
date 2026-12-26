@@ -48,10 +48,11 @@ class FakeRouting:
 
 
 class FakeWeather:
-    """The same wind all day, chosen by place."""
+    """Wind chosen by place, plus extra wind in some hours if a test needs that."""
 
     def __init__(self) -> None:
         self.wind_at: Callable[[Coordinate], float | None] = lambda place: 10.0
+        self.extra_wind: Callable[[Coordinate, int], float] = lambda place, hour: 0.0
         self.error: Exception | None = None
         self.asked: list[Coordinate] = []
 
@@ -64,7 +65,7 @@ class FakeWeather:
         return [
             Forecast(
                 start,
-                wind_mph=(self.wind_at(place),) * hours,
+                wind_mph=self._wind(place, hours),
                 gust_mph=(20.0,) * hours,
                 wind_from_degrees=(270.0,) * hours,
                 rain_inches=(0.0,) * hours,
@@ -72,3 +73,9 @@ class FakeWeather:
             )
             for place in places
         ]
+
+    def _wind(self, place: Coordinate, hours: int) -> tuple[float | None, ...]:
+        wind = self.wind_at(place)
+        if wind is None:
+            return (None,) * hours
+        return tuple(wind + self.extra_wind(place, hour) for hour in range(hours))

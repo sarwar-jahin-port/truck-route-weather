@@ -87,6 +87,18 @@ Miles are compared to 0.1 and average risk to 0.01, so rounding noise cannot dec
 
 The driver sees the first difference that decided against each other route, for example "High miles: 0, against 50 on Via Dayton, Ohio", and how much longer the choice takes than the fastest route.
 
+## Departure advisor
+
+Every plan also scores the chosen departure and each of the next 48 hours, up to the 7 days that can be planned. Routes stay the same and arrivals move by whole hours, so this needs no further requests.
+
+- For each hour, the routes are ranked with the rules above and the best one is kept.
+- **First without Severe:** the first departure whose best route has no Severe, No Travel or Unknown miles.
+- **Lowest risk:** the departure that is best by forecast group, then No Travel, Severe and High miles. Average risk and time are left out, because a tiny difference is not worth waiting for. The earliest wins a tie.
+- Winter closures can change the routes from one day to the next. Hours on a day with different closures near the trip are left out, because planning them could give other routes.
+- When clocks go back, the second of two equal hours is left out, because it cannot be entered.
+
+Each departure gives the same result as planning the trip for that time. A test compares all 49, and `scripts.check_live_plans` compares some of them on real trips.
+
 ## API
 
 | Method | Path | Purpose |
@@ -121,6 +133,7 @@ Response, by section:
 | `routes[]` | Best first: ID, rank, name, distance, duration, arrival, line, miles by level, average risk, checkpoints |
 | `routes[].checkpoints[]` | Mile, position, ETA in UTC and local time, time zone, weather, level, causes, whether the load raised the level |
 | `recommendation` | Route ID, or null if none is safe, and the reasons |
+| `departures` | For each hour: departure, arrival, best route, worst level, miles by level. Also the positions of the first without Severe and of the lowest risk |
 | `heatmap` | Grid cells, and wind, wind direction, rain, snow and risk level for 49 hours from departure |
 | `legend` | Thresholds for colours, so the frontend does not define them |
 | `weather` | Live or stale; time fetched; grid size |
@@ -150,7 +163,7 @@ When the time to wait is known, it is in the `Retry-After` header. Each visitor 
 | Data | Kept for |
 | --- | --- |
 | Places | 24 hours, up to 2,000 searches |
-| Routes, by origin, destination and departure day | 24 hours, up to 500,000 points: about 5 trips across the country, or 25 of 700 miles |
+| Routes, by origin, destination and the winter closures near the trip | 24 hours, up to 500,000 points: about 5 trips across the country, or 25 of 700 miles |
 | Weather by grid cell | 1 hour; usable for up to 6 hours if the provider fails, and marked stale. At most 2,000 cells, oldest dropped first |
 
 If only part of a weather fetch fails, the part that arrived is kept, so a retry asks only for the rest. The same trip planned twice at the same moment is fetched once. Route searches run one at a time, because the one request a second is shared by everyone.

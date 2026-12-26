@@ -17,7 +17,7 @@ The order of work, and what "finished" means for each phase. This is a working p
 | 8. Heatmap | Weather along the corridor for 48 hours | `feature/weather-heatmap` | Done |
 | 9. First release | All requirements live on `main` | Fixes go on each area's branch | Done |
 | 10. 3D view | Terrain, moving weather and truck | `feature/3d-view` | Built; check on a real phone open |
-| 11. Departure advisor | The best time to leave | `feature/departure-advisor` | Not started |
+| 11. Departure advisor | The best time to leave | `feature/departure-advisor` | Done |
 | 12. Final release | Complete README and measured results | `chore/design-docs` | Not started |
 
 Phase 2 comes early because generating a third route is the least proven part of the design. Phase 6 comes before the interface so that hosting and rate-limit problems appear early.
