@@ -3,6 +3,8 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
 import { ApiError, planTrip } from './api/client'
 import type { Place, Plan, Trip } from './api/types'
+import { Sheet, type SheetHandle } from './features/phone/Sheet'
+import { TripDialog } from './features/phone/TripDialog'
 import { CheckpointList } from './features/route-comparison/CheckpointList'
 import { Recommendation } from './features/route-comparison/Recommendation'
 import { RiskRules } from './features/route-comparison/RiskRules'
@@ -10,13 +12,12 @@ import { RouteCard } from './features/route-comparison/RouteCard'
 import { formatLocal, nextDeparture } from './features/trip-form/departure'
 import { TripForm } from './features/trip-form/TripForm'
 import { formatAge } from './lib/format'
+import { usePhone } from './lib/usePhone'
 
 // The map library is large, so the form and the plan do not wait for it.
 const TripMap = lazy(() => import('./features/trip-map/TripMap'))
 
 const SLOW_MS = 10_000
-// As in styles.css, where the panel moves beside the map.
-const WIDE_SCREEN_PX = 720
 
 // A short trip over a mountain pass, planned with live data when the page opens.
 const SACRAMENTO: Place = {
@@ -50,8 +51,17 @@ export function App() {
     },
     attempt: 0,
   }))
+  const isPhone = usePhone()
   // A phone has no room for both the form and the answer.
-  const [isEditing, setIsEditing] = useState(() => window.innerWidth >= WIDE_SCREEN_PX)
+  const [isEditing, setIsEditing] = useState(!isPhone)
+  // Turning a phone upright should show the map, not open the form over it.
+  const [wasPhone, setWasPhone] = useState(isPhone)
+  if (wasPhone !== isPhone) {
+    setWasPhone(isPhone)
+    if (isPhone) setIsEditing(false)
+  }
+  const [isMapOnly, setIsMapOnly] = useState(false)
+  const sheet = useRef<SheetHandle>(null)
   // Kept apart from the request, so a failure leaves the last real plan on the page.
   const [shown, setShown] = useState<Shown | null>(null)
   const results = useRef<HTMLDivElement>(null)
@@ -85,74 +95,104 @@ export function App() {
   const trip = shown?.trip ?? request.trip
   const apiError = error instanceof ApiError ? error : null
   const route = plan?.routes.find(({ id }) => id === shown?.routeId)
+  const isDialogOpen = isPhone && isEditing
+  // On a phone, moves the sheet out of the way of what was chosen in it.
+  const showMap = isPhone ? () => sheet.current?.lower() : undefined
+
+  const messages = (
+    <>
+      {isFetching && <Progress key={request.attempt} />}
+      {error && !isFetching && (
+        <div className="message message-error" role="alert">
+          <p>
+            <b>This trip could not be planned.</b> {error.message}
+            {shown && ' The previous plan is still shown.'}
+          </p>
+          {apiError?.retryable && (
+            <button
+              type="button"
+              onClick={() => {
+                submit(request.trip)
+              }}
+            >
+              Try again
+            </button>
+          )}
+        </div>
+      )}
+    </>
+  )
+  const form = (
+    <TripForm
+      initial={request.trip}
+      isPlanning={isFetching}
+      apiErrors={apiError?.fields ?? {}}
+      onSubmit={submit}
+    />
+  )
+
   return (
-    <div className="app">
-      <main className="panel">
+    <div className="app" data-map-only={isMapOnly}>
+      {!isEditing || isPhone ? (
+        <button
+          type="button"
+          className="trip-bar"
+          onClick={() => {
+            setIsEditing(true)
+          }}
+        >
+          <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm5 12 5 5" />
+          </svg>
+          {isPhone && !request.attempt ? (
+            <span>
+              <b>Where are you driving?</b>
+              <small>
+                Example: {cityOf(trip.origin)} to {cityOf(trip.destination)}
+              </small>
+            </span>
+          ) : (
+            <span>
+              <b>
+                {cityOf(trip.origin)} to {cityOf(trip.destination)}
+              </b>
+              <small>
+                {formatLocal(trip.departureLocal)}, {trip.loadLb.toLocaleString('en-US')} lb
+              </small>
+            </span>
+          )}
+          <span className="trip-bar-action">{isPhone && !request.attempt ? 'Plan' : 'Change'}</span>
+        </button>
+      ) : null}
+
+      <Sheet ref={sheet}>
         <header>
           <h1>Truck Route Weather</h1>
           <p>Know the weather before you reach it.</p>
         </header>
 
-        {isEditing ? (
-          <TripForm
-            initial={request.trip}
-            isPlanning={isFetching}
-            apiErrors={apiError?.fields ?? {}}
-            onSubmit={submit}
-          />
-        ) : (
-          <div className="trip-summary">
-            <div>
-              <p>
-                <b>
-                  {trip.origin.name} to {trip.destination.name}
-                </b>
-              </p>
-              <p>
-                {formatLocal(trip.departureLocal)}, {trip.loadLb.toLocaleString('en-US')} lb, every{' '}
-                {trip.intervalMiles} mi
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setIsEditing(true)
-              }}
-            >
-              Change trip
-            </button>
-          </div>
-        )}
-
-        {isFetching && <Progress key={request.attempt} />}
-        {error && !isFetching && (
-          <div className="message message-error" role="alert">
-            <p>
-              <b>This trip could not be planned.</b> {error.message}
-              {shown && ' The previous plan is still shown below.'}
-            </p>
-            {apiError?.retryable && (
-              <button
-                type="button"
-                onClick={() => {
-                  submit(request.trip)
-                }}
-              >
-                Try again
-              </button>
-            )}
-          </div>
-        )}
+        {isEditing && !isPhone && form}
+        {!isDialogOpen && messages}
 
         {shown && plan && (
           <div className="results" ref={results} data-outdated={isFetching}>
+            <Recommendation
+              plan={plan}
+              onShowWorst={(index) => {
+                setShown({
+                  ...shown,
+                  routeId: plan.recommendation.route_id ?? '',
+                  checkpoint: index,
+                })
+                showMap?.()
+              }}
+            />
             {plan.weather.is_stale && (
               <p className="message" role="status">
                 <b>Older forecast.</b> The weather service is not answering, so this uses data from{' '}
                 {formatAge(plan.weather.fetched_at, new Date())} ago.
               </p>
             )}
-            <Recommendation plan={plan} />
             <section aria-labelledby="routes">
               <h2 id="routes">Routes, safest first</h2>
               <ol className="route-cards">
@@ -165,6 +205,7 @@ export function App() {
                     onSelect={() => {
                       setShown({ ...shown, routeId: option.id, checkpoint: null })
                     }}
+                    onShowMap={showMap}
                   />
                 ))}
               </ol>
@@ -176,6 +217,9 @@ export function App() {
                 onSelect={(checkpoint) => {
                   setShown({ ...shown, checkpoint })
                 }}
+                onShowMap={showMap}
+                // On a phone, that would raise the sheet over the map.
+                canFollow={!isPhone}
               />
             )}
             <RiskRules legend={plan.legend} />
@@ -184,7 +228,7 @@ export function App() {
         <footer>
           Forecasts can be wrong. Check road conditions and use your own judgement before driving.
         </footer>
-      </main>
+      </Sheet>
 
       <section className="map-area" aria-label="Map of the routes">
         <Suspense>
@@ -192,6 +236,8 @@ export function App() {
             plan={plan ?? null}
             routeId={shown?.routeId ?? null}
             checkpoint={shown?.checkpoint ?? null}
+            isPhone={isPhone}
+            isMapOnly={isMapOnly}
             onSelectRoute={(routeId) => {
               if (shown && routeId !== shown.routeId)
                 setShown({ ...shown, routeId, checkpoint: null })
@@ -199,11 +245,28 @@ export function App() {
             onSelectCheckpoint={(checkpoint) => {
               if (shown) setShown({ ...shown, checkpoint })
             }}
+            onMapOnly={setIsMapOnly}
           />
         </Suspense>
       </section>
+
+      {isDialogOpen && (
+        <TripDialog
+          onClose={() => {
+            setIsEditing(false)
+          }}
+        >
+          {form}
+          {messages}
+        </TripDialog>
+      )}
     </div>
   )
+}
+
+/** Such as "Reno" from "Reno, Nevada". */
+function cityOf({ name }: Place): string {
+  return name.split(',')[0] ?? name
 }
 
 function Progress() {

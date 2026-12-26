@@ -69,10 +69,12 @@ export function lookAt(map: MapLibreMap, center: [number, number]) {
 export function keepInView(map: MapLibreMap, place: [number, number]) {
   const { x, y } = map.project(place)
   const { clientWidth, clientHeight } = map.getContainer()
+  const { top = 0, bottom = 0 } = map.getPadding()
+  const height = clientHeight - top - bottom
   const isInside =
-    x > clientWidth * 0.2 &&
-    x < clientWidth * 0.8 &&
-    y > clientHeight * 0.25 &&
-    y < clientHeight * 0.8
+    x > clientWidth * 0.15 &&
+    x < clientWidth * 0.85 &&
+    y > top + height * 0.2 &&
+    y < top + height * 0.85
   if (!isInside) map.easeTo({ center: place, duration: 700 })
 }

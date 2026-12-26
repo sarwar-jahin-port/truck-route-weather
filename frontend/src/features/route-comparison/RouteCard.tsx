@@ -10,9 +10,11 @@ interface Props {
   plan: Plan
   isSelected: boolean
   onSelect: () => void
+  /** Given where the map is behind this card. */
+  onShowMap: (() => void) | undefined
 }
 
-export function RouteCard({ route, plan, isSelected, onSelect }: Props) {
+export function RouteCard({ route, plan, isSelected, onSelect, onShowMap }: Props) {
   const isRecommended = route.id === plan.recommendation.route_id
   return (
     <li className="route-card" data-selected={isSelected}>
@@ -49,12 +51,19 @@ export function RouteCard({ route, plan, isSelected, onSelect }: Props) {
         </div>
         <div>
           <dt>Avg. risk</dt>
-          <dd>{route.average_risk?.toFixed(2) ?? 'Unknown'}</dd>
+          <dd>
+            {route.average_risk === null ? 'Unknown' : `${route.average_risk.toFixed(2)} of 4`}
+          </dd>
         </div>
       </dl>
       {route.is_long_detour && <p className="note">Much longer than the fastest route.</p>}
       {route.duration_seconds > LONG_DRIVE_SECONDS && (
         <p className="note">Over 11 hours of driving. Arrival times leave out rest stops.</p>
+      )}
+      {isSelected && onShowMap && (
+        <button type="button" className="show-map" onClick={onShowMap}>
+          See on map
+        </button>
       )}
     </li>
   )

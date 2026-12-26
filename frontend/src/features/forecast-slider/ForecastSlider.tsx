@@ -143,42 +143,44 @@ export function ForecastSlider({ map, plan, routeId, checkpoint, is3D, onProblem
         />
       )}
       <section className="forecast" aria-label="Weather over the next 48 hours">
-        <button
-          type="button"
-          className="play"
-          aria-label={isPlaying ? 'Pause' : 'Play'}
-          disabled={!plan}
-          onClick={() => {
-            if (!isPlaying && hour >= lastHour) setHour(0)
-            setIsPlaying(!isPlaying)
-          }}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d={isPlaying ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M8 5v14l11-7z'} />
-          </svg>
-        </button>
-        <p>
-          <b>{time}</b>
-          {plan && (
-            <>
-              <span>{hour ? `${String(hour)} h after departure` : 'At departure'}</span>
-              <span>{place}</span>
-            </>
-          )}
-        </p>
-        <input
-          type="range"
-          aria-label="Hours after departure"
-          aria-valuetext={`${time}, ${place}`}
-          min={0}
-          max={lastHour || 48}
-          value={hour}
-          disabled={!plan}
-          onChange={(event) => {
-            setIsPlaying(false)
-            setHour(event.target.valueAsNumber)
-          }}
-        />
+        <div className="time-bar">
+          <button
+            type="button"
+            className="play"
+            aria-label={isPlaying ? 'Pause' : 'Play'}
+            disabled={!plan}
+            onClick={() => {
+              if (!isPlaying && hour >= lastHour) setHour(0)
+              setIsPlaying(!isPlaying)
+            }}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={isPlaying ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M8 5v14l11-7z'} />
+            </svg>
+          </button>
+          <p>
+            <b>{time}</b>
+            {plan && (
+              <>
+                <span>{hour ? `${String(hour)} h after departure` : 'At departure'}</span>
+                <span>{place}</span>
+              </>
+            )}
+          </p>
+          <input
+            type="range"
+            aria-label="Hours after departure"
+            aria-valuetext={`${time}, ${place}`}
+            min={0}
+            max={lastHour || 48}
+            value={hour}
+            disabled={!plan}
+            onChange={(event) => {
+              setIsPlaying(false)
+              setHour(event.target.valueAsNumber)
+            }}
+          />
+        </div>
         <fieldset className="segments">
           <legend className="visually-hidden">Weather to show on the map</legend>
           {LAYERS.map(({ value, name }) => (

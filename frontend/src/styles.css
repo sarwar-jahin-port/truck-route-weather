@@ -66,32 +66,22 @@ summary {
   white-space: nowrap;
 }
 
-/* Layout: the map above on phones, beside the panel on wider screens. */
+/* Layout: on phones the map fills the screen, and on wider ones it is beside the panel. */
 
 .app {
+  position: relative;
   display: grid;
-  grid-template: 'map' 50dvh 'panel' minmax(0, 1fr) / minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   height: 100dvh;
+  overflow: hidden;
 }
 
-.panel {
-  grid-area: panel;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  box-shadow: 0 -4px 16px rgb(20 33 28 / 18%);
-  z-index: 1;
-}
-
-.panel > * {
-  flex-shrink: 0;
+.panel,
+.map-area {
+  grid-area: 1 / 1;
 }
 
 .map-area {
-  grid-area: map;
   position: relative;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
@@ -105,19 +95,68 @@ summary {
   font: inherit;
 }
 
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  background: var(--paper);
+}
+
+.sheet > * {
+  flex-shrink: 0;
+}
+
+.icon {
+  display: block;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 @media (min-width: 720px) {
   .app {
-    grid-template: 'panel map' 100dvh / 360px minmax(0, 1fr);
+    grid-template: auto minmax(0, 1fr) / 360px minmax(0, 1fr);
   }
 
   .panel {
-    padding: 20px;
+    grid-area: 2 / 1;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+
+  .panel,
+  .trip-bar {
     box-shadow: 4px 0 16px rgb(20 33 28 / 18%);
+    z-index: 1;
+  }
+
+  .sheet {
+    min-height: 100%;
+  }
+
+  .map-area {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+
+  .app[data-map-only='true'] {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+
+  .sheet-handle,
+  .sheet-rest,
+  .legend-scale {
+    display: none;
   }
 }
 
 @media (min-width: 1100px) {
-  .app {
+  .app:not([data-map-only='true']) {
     grid-template-columns: 432px minmax(0, 1fr);
   }
 }
@@ -227,7 +266,7 @@ footer {
 
 .field-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 78px;
+  grid-template-columns: minmax(0, 1fr) 84px;
   gap: 12px;
 }
 
@@ -326,17 +365,56 @@ footer {
   cursor: progress;
 }
 
-.trip-summary {
+.trip-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  padding-bottom: 16px;
+  min-height: 56px;
+  padding: 8px 20px;
+  border: 0;
   border-bottom: 1px solid var(--line);
+  background: var(--paper);
+  text-align: left;
 }
 
-.trip-summary button,
-.message button {
+.trip-bar > span:not(.trip-bar-action) {
+  flex: 1;
+  min-width: 0;
+}
+
+.trip-bar b,
+.trip-bar small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.trip-bar small {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.trip-bar-action {
+  padding: 7px 14px 5px;
+  border-radius: 99px;
+  background: var(--sign);
+  color: #fff;
+  font-weight: 700;
+}
+
+.trip-bar:hover .trip-bar-action {
+  background: var(--sign-dark);
+}
+
+.field-hint {
+  margin-top: 4px;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.message button,
+.show-map {
   flex-shrink: 0;
   min-height: 44px;
   padding: 0 14px;
@@ -346,8 +424,8 @@ footer {
   font-weight: 650;
 }
 
-.trip-summary button:hover,
-.message button:hover {
+.message button:hover,
+.show-map:hover {
   background: var(--field);
 }
 
@@ -453,6 +531,30 @@ p.message {
   margin-top: 8px;
 }
 
+.sign-worst {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--ink);
+  font-weight: 650;
+  text-align: left;
+}
+
+.sign-worst:hover {
+  background: var(--field);
+}
+
+.sign-worst .level-badge {
+  flex: none;
+}
+
 .shield {
   display: grid;
   place-items: center;
@@ -503,7 +605,7 @@ p.message {
   font-size: 1rem;
 }
 
-.route-card button {
+.route-card h3 button {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -516,19 +618,25 @@ p.message {
   text-align: left;
 }
 
+/* Above the part that selects the card. */
+.route-card .show-map {
+  position: relative;
+  z-index: 1;
+}
+
 /* The whole card can be pressed, not only its name. */
-.route-card button::after {
+.route-card h3 button::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: var(--radius);
 }
 
-.route-card button:focus-visible {
+.route-card h3 button:focus-visible {
   outline: none;
 }
 
-.route-card button:focus-visible::after {
+.route-card h3 button:focus-visible::after {
   outline: 3px solid #1a56c4;
   outline-offset: 2px;
 }
@@ -614,7 +722,7 @@ dd {
   background: var(--field);
 }
 
-.checkpoints button {
+.checkpoints li > button {
   display: grid;
   grid-template-columns: 5rem 6.75rem minmax(0, 1fr);
   align-items: center;
@@ -628,11 +736,11 @@ dd {
   font-variant-numeric: tabular-nums;
 }
 
-.checkpoints button:hover {
+.checkpoints li > button:hover {
   background: var(--field);
 }
 
-.checkpoints button:focus-visible {
+.checkpoints li > button:focus-visible {
   outline-offset: -3px;
 }
 
@@ -762,7 +870,7 @@ dd {
 /* Between the zoom buttons and the compass, which only the 3D view has. */
 .view-switch {
   position: absolute;
-  top: 78px;
+  top: 130px;
   right: 10px;
   width: 44px;
   background: var(--paper);
@@ -778,7 +886,7 @@ dd {
 }
 
 .map-area .maplibregl-ctrl-top-right .maplibregl-ctrl-group + .maplibregl-ctrl-group {
-  margin-top: 108px;
+  margin-top: 160px;
 }
 
 /* A small map is not high enough for one column of buttons. */
@@ -799,7 +907,7 @@ dd {
   }
 
   .map-area .maplibregl-ctrl-top-right .maplibregl-ctrl-group + .maplibregl-ctrl-group {
-    margin-top: 10px;
+    margin-top: 62px;
   }
 }
 
@@ -832,12 +940,18 @@ dd {
 .forecast {
   grid-row: 2;
   display: grid;
-  grid-template: 'play time' auto 'play range' auto 'layers layers' auto / 44px minmax(0, 1fr);
   align-items: center;
-  gap: 2px 12px;
+  gap: 8px 20px;
   padding: 8px 16px;
   background: var(--paper);
   border-top: 1px solid var(--line);
+}
+
+.time-bar {
+  display: grid;
+  grid-template: 'play time' auto 'play range' auto / 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 16px;
 }
 
 .forecast p {
@@ -859,10 +973,6 @@ dd {
   margin: 0;
   accent-color: var(--sign);
   cursor: pointer;
-}
-
-.forecast .segments {
-  grid-area: layers;
 }
 
 .play {
@@ -921,8 +1031,313 @@ dd {
 
 @media (min-width: 900px) {
   .forecast {
-    grid-template: 'play time layers' auto 'play range layers' auto / 44px minmax(0, 1fr) 320px;
-    gap: 0 20px;
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+}
+
+.map-only {
+  position: absolute;
+  top: 78px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.map-only:hover {
+  background: var(--field);
+}
+
+.trip-dialog {
+  border: 0;
+}
+
+/* Phones: everything is on top of the map. The numbers match the padding in TripMap.tsx. */
+
+@media (max-width: 719px) {
+  .app {
+    --peek: 154px;
+    --top: calc(env(safe-area-inset-top) + 8px);
+  }
+
+  .trip-bar {
+    position: absolute;
+    z-index: 1;
+    top: var(--top);
+    left: 8px;
+    right: 8px;
+    padding: 6px 8px 6px 14px;
+    border: 0;
+    border-radius: 28px;
+    box-shadow: 0 2px 10px rgb(20 33 28 / 28%);
+  }
+
+  /* An area that scrolls over the map. Only the sheet in it can be touched. */
+  .panel {
+    position: relative;
+    z-index: 2;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
+    pointer-events: none;
+  }
+
+  .sheet-rest {
+    position: absolute;
+    top: 0;
+    height: 1px;
+    width: 1px;
+    scroll-snap-align: start;
+  }
+
+  .sheet-rest-half {
+    top: 45dvh;
+  }
+
+  .sheet {
+    min-height: 100dvh;
+    margin-top: calc(100dvh - var(--peek));
+    padding: 0 12px calc(env(safe-area-inset-bottom) + 20px);
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -4px 16px rgb(20 33 28 / 24%);
+    scroll-snap-align: start;
+    pointer-events: auto;
+  }
+
+  .sheet-handle {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    height: 44px;
+    margin: 0 -12px -16px;
+    padding: 14px 0 0;
+    border: 0;
+    border-radius: 18px 18px 0 0;
+    background: var(--paper);
+    color: var(--sign);
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+
+  .sheet-handle::before {
+    content: '';
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--edge);
+    translate: -50%;
+  }
+
+  .sheet > header {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .map-area .legend {
+    display: none;
+  }
+
+  .legend-scale {
+    position: absolute;
+    top: calc(var(--top) + 118px);
+    left: 8px;
+    display: flex;
+    align-items: center;
+    padding: 5px 10px 3px;
+    border-radius: 99px;
+    background: rgb(255 255 255 / 94%);
+    font-size: 0.8125rem;
+    font-weight: 650;
+  }
+
+  .legend-scale i {
+    width: 14px;
+    height: 10px;
+    margin-bottom: 2px;
+  }
+
+  .legend-scale i:first-of-type {
+    margin-left: 7px;
+    border-radius: 5px 0 0 5px;
+  }
+
+  .legend-scale i:last-of-type {
+    margin-right: 7px;
+    border-radius: 0 5px 5px 0;
+  }
+
+  /* The time stays above the sheet, and the kinds of weather go below the trip. */
+  .forecast {
+    display: contents;
+  }
+
+  .time-bar {
+    position: absolute;
+    bottom: calc(var(--peek) + 8px);
+    left: 8px;
+    right: 8px;
+    gap: 0 12px;
+    padding: 6px 14px 4px 10px;
+    border-radius: 16px;
+    background: var(--paper);
+    box-shadow: 0 2px 10px rgb(20 33 28 / 28%);
+  }
+
+  .time-bar p {
+    justify-content: space-between;
+    font-size: 0.9375rem;
+  }
+
+  .time-bar p span:first-of-type {
+    display: none;
+  }
+
+  .forecast .segments {
+    position: absolute;
+    top: calc(var(--top) + 66px);
+    left: 8px;
+    right: 8px;
+    gap: 6px;
+    border: 0;
+  }
+
+  .forecast .segments label {
+    border: 0;
+  }
+
+  .forecast .segments span {
+    padding: 10px 0 8px;
+    border-radius: 99px;
+    background: var(--paper);
+    box-shadow: 0 1px 5px rgb(20 33 28 / 30%);
+    font-weight: 650;
+  }
+
+  .forecast .segments input:checked + span {
+    background: var(--ink);
+  }
+
+  .map-only {
+    top: calc(var(--top) + 118px);
+    right: 8px;
+  }
+
+  .map-area .view-switch {
+    top: calc(var(--top) + 118px);
+    right: 60px;
+    height: 44px;
+  }
+
+  .map-area .maplibregl-ctrl-top-right {
+    top: calc(var(--top) + 162px);
+  }
+
+  .map-area .maplibregl-ctrl-top-right .maplibregl-ctrl-group {
+    margin-top: 10px;
+    margin-right: 8px;
+  }
+
+  .map-area .maplibregl-ctrl-bottom-right,
+  .map-area .view-note {
+    bottom: calc(var(--peek) + 82px);
+  }
+
+  .view-note {
+    margin-bottom: 8px;
+  }
+
+  .app[data-map-only='true'] {
+    --peek: env(safe-area-inset-bottom);
+
+    .panel,
+    .trip-bar,
+    .segments:not(.view-switch) {
+      display: none;
+    }
+
+    .map-only,
+    .view-switch,
+    .legend-scale {
+      top: var(--top);
+    }
+
+    .maplibregl-ctrl-top-right {
+      top: calc(var(--top) + 44px);
+    }
+  }
+
+  .trip-dialog {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: env(safe-area-inset-top) 16px 24px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .trip-dialog-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 0 14px -10px;
+  }
+
+  .trip-dialog-top button {
+    padding: 10px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+  }
+
+  .trip-dialog-top h2 {
+    font-size: 1.375rem;
+    outline: none;
+  }
+
+  .trip-dialog .message {
+    margin-top: 14px;
+  }
+
+  .trip-dialog .field input {
+    height: 52px;
+  }
+}
+
+/* The narrowest phones. */
+@media (max-width: 359px) {
+  .legend-scale {
+    padding: 5px 8px 3px;
+    font-size: 0.75rem;
+  }
+
+  .legend-scale i {
+    width: 7px;
+  }
+
+  .sign-facts {
+    column-gap: 10px;
+    font-size: 0.9375rem;
+  }
+}
+
+/* Two fingers do the same, and there is no room for the buttons. */
+@media (max-width: 719px) and (max-height: 620px) {
+  .maplibregl-ctrl-zoom-in,
+  .maplibregl-ctrl-zoom-out {
+    display: none !important;
   }
 }
 

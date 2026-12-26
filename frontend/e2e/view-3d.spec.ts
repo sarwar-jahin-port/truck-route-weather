@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { mapPicture, openTrip, slider, steadyPicture } from './trip'
 
 // Small, because the tests may have to draw without a graphics card.
-test.use({ viewport: { width: 480, height: 480 } })
+test.use({ viewport: { width: 720, height: 320 } })
 
 const choose = (page: Page, view: '2D' | '3D') =>
   page.getByRole('radio', { name: view }).check({ force: true })

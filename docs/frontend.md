@@ -4,9 +4,26 @@ React, TypeScript (strict), Vite, MapLibre GL and Three.js.
 
 ## Screen
 
-The map fills the screen beside a panel, which holds the form, the recommendation, three route cards and the checkpoints of the selected route, in that order. The forecast slider sits along the bottom. On a phone the map stays visible above the panel.
+The map fills the screen beside a panel, which holds the form, the recommendation, three route cards and the checkpoints of the selected route, in that order. The forecast slider sits along the bottom.
 
-After a trip is planned, the form shrinks to one summary with a "Change trip" button, so the answer comes first. On a phone it starts that way.
+### On a phone
+
+The map fills the screen, as in a navigation app, and everything else floats on it:
+
+| Part | Purpose |
+| --- | --- |
+| Trip bar at the top | Shows the trip. Before the first one it asks "Where are you driving?". Opens the form as a page of its own |
+| Buttons below it | Risk, wind, rain, snow or off |
+| Time bar | Date, time, truck position and play |
+| Sheet at the bottom | Shows the recommended route, its time and arrival. Goes up for the routes and checkpoints |
+| Full-screen button | Leaves only the map and the time bar. Wider screens have it too |
+
+- The sheet is an ordinary scrolling area, so it moves like the rest of the phone. "Show details" and "Show map" do the same without dragging, and "See on map" lowers it after a choice.
+- The recommendation names the worst weather on the way, with its time and mile. Pressing it shows the place on the map.
+- A colour scale from Low to No travel replaces the legend's letters, which need names to make sense.
+- The app can be added to the home screen and then opens without the browser's bars. It still needs a connection.
+
+After a trip is planned, the form shrinks to the trip bar with a "Change" button, so the answer comes first. On a phone it starts that way.
 
 The app opens with a real trip, planned live, so there is a result before anything is typed. It is Sacramento - Reno: short enough to plan quickly, over a mountain pass, and with three clearly different routes.
 

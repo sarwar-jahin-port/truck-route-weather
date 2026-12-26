@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 
 import type { Checkpoint, Route } from '../../api/types'
 import { formatInches, formatTime, formatWind, zoneName } from '../../lib/format'
@@ -9,21 +9,28 @@ interface Props {
   route: Route
   selected: number | null
   onSelect: (index: number | null) => void
+  /** Given where the map is behind this list. */
+  onShowMap: (() => void) | undefined
+  /** Whether the list may scroll to a checkpoint chosen on the map. */
+  canFollow: boolean
 }
 
-export function CheckpointList({ route, selected, onSelect }: Props) {
+export function CheckpointList({ route, selected, onSelect, onShowMap, canFollow }: Props) {
   const list = useRef<HTMLOListElement>(null)
+  const follow = useEffectEvent((index: number) => {
+    if (canFollow)
+      list.current?.children[index]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  })
 
   useEffect(() => {
     // Brings a checkpoint chosen on the map into view.
-    if (selected !== null)
-      list.current?.children[selected]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    if (selected !== null) follow(selected)
   }, [selected])
 
   return (
     <section className="checkpoints" aria-labelledby="checkpoints">
-      <h2 id="checkpoints">Checkpoints on route {route.rank}</h2>
-      <p>The weather expected when the truck gets there.</p>
+      <h2 id="checkpoints">Weather along route {route.rank}</h2>
+      <p>What to expect when the truck gets to each checkpoint.</p>
       <ol ref={list}>
         {route.checkpoints.map((checkpoint, index) => (
           <li key={checkpoint.mile} data-selected={index === selected}>
@@ -42,7 +49,7 @@ export function CheckpointList({ route, selected, onSelect }: Props) {
               </span>
               <span className="cause">{describeCauses(checkpoint)}</span>
             </button>
-            {index === selected && <Details checkpoint={checkpoint} />}
+            {index === selected && <Details checkpoint={checkpoint} onShowMap={onShowMap} />}
           </li>
         ))}
       </ol>
@@ -50,7 +57,7 @@ export function CheckpointList({ route, selected, onSelect }: Props) {
   )
 }
 
-function Details({ checkpoint }: { checkpoint: Checkpoint }) {
+function Details({ checkpoint, onShowMap }: { checkpoint: Checkpoint } & Pick<Props, 'onShowMap'>) {
   const { weather } = checkpoint
   return (
     <div className="checkpoint-details">
@@ -77,6 +84,11 @@ function Details({ checkpoint }: { checkpoint: Checkpoint }) {
       <p>
         Arrival is shown in {zoneName(checkpoint.eta, checkpoint.time_zone)}, the local time there.
       </p>
+      {onShowMap && (
+        <button type="button" className="show-map" onClick={onShowMap}>
+          See on map
+        </button>
+      )}
     </div>
   )
 }
