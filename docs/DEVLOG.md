@@ -13,6 +13,17 @@ Entry format, one per reviewed piece of work:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-26 15:56: Version 1.0.0 is live
+
+- **Done:** Released `v1.0.0` to production and tested the [live app](https://truck-route-weather-live.onrender.com).
+- **Checked:**
+  - The page passes the requirement walkthrough and the accessibility scan. Results are in [testing.md](testing.md#before-the-first-release).
+  - The relay's live log shows production's weather requests arriving and succeeding.
+  - The live API accepts the live page, but not staging's.
+- **Open:**
+  - Long trips miss the 6 s target: 8 to 9 s for 750 miles, 23 s across the country. Weather is a small part of that.
+  - Not tested on a real phone, only at phone size in Chrome.
+
 ## 2026-12-26 15:42: Production setup
 
 - **Done:** The configuration and setup steps for production, and the live link in the README.
