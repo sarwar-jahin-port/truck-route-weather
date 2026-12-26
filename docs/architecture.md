@@ -50,7 +50,7 @@ sequenceDiagram
 backend/
   config/       settings and URLs
   planner/
-    domain/     thresholds, risk, checkpoints, ranking
+    domain/     thresholds, risk, checkpoints, ranking, departures
     providers/  routing, weather, geocoding
     services/   trip planning
     api/        serializers, views, errors
@@ -58,7 +58,8 @@ backend/
 frontend/
   src/
     api/        client and generated types
-    features/   trip-form, route-comparison, trip-map, forecast-slider
+    features/   trip-form, route-comparison, departures, trip-map, forecast-slider,
+                view-3d, phone
 relay/          Cloudflare Worker that passes weather requests on
 docs/
 ```

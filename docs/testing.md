@@ -39,6 +39,8 @@ Trips across the whole country miss the target. Most of the time is spent waitin
 
 **Departure advisor, 2026-12-26.** Time added to a repeated plan on the same laptop: about 20 ms for the size of Chicago - Wilmington, and 90 ms for Miami - Seattle.
 
+The three trips with the advisor took 2.8 s, 3.8 s and 7.0 s with live services. Every departure compared with a direct plan was the same.
+
 **Hosting size, 2026-12-26.** The same image and laptop, limited to 512 MB and part of a processor. Chicago - Wilmington, one run each.
 
 | Processor | New plan | Repeated | Ready after a start |
@@ -61,6 +63,23 @@ Production should have at least 0.5.
 | Miami - Seattle | over 16 s | 2.1 s |
 
 This is faster than the local simulation, but over the 6 s target. The first Miami - Seattle attempt spent 16.4 s and was then refused by the weather limit, after three other new trips in the same minute. A minute later it finished in 7.8 s, using the routes already found.
+
+### Before version 1.1.0
+
+Staging on 2026-12-26, called from Dhaka. One run each.
+
+| Trip | New plan (target 6 s) | Repeated |
+| --- | --- | --- |
+| Dallas - Fort Worth | 2.6 s | 0.3 s |
+| Sacramento - Reno | 3.4 s | 0.4 s |
+| Chicago - Wilmington | 5.7 s | 1.4 s |
+| Miami - Seattle | **15.4 s** | 3.5 s |
+
+In Chrome at 390 x 844 and 1440 x 900, the first trip was on screen 3.9 s after opening the page. Choosing another departure took 0.7 s and 1.8 s, 3D opened, and the accessibility scan found no violations.
+
+### Setup from scratch
+
+On 2026-12-26 the [README](../README.md) was followed in an empty Linux container with only Node.js 24 and uv. The app ran after 34 s, planned a live trip from Denver to Cheyenne, and every check except the browser tests passed. The container has no Chrome, so those ran on a laptop.
 
 ### Planner interface
 

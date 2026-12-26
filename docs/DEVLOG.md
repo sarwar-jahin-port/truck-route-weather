@@ -13,6 +13,15 @@ Entry format, one per reviewed piece of work:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-26 18:02: Ready for version 1.1.0
+
+- **Done:** Completed the README with screenshots, decisions, measured results, limits and next steps. Followed it in an empty container, where the app ran after 34 s.
+- **Fixed on the way:** Browser tests failed on some pushes to GitHub, although the app was right.
+  - GitHub's machines have no graphics card, so the 3D view correctly returned to 2D during a test that needed 3D. That test now gives the 3D code a steady clock. Returning to 2D has its own test.
+  - The slider's speed test shared the processor with a 3D test. It now runs alone, after the others.
+- **Checked:** Staging has the phone layout and the departure advisor. Chicago - Wilmington took 5.7 s and Miami - Seattle 15.4 s there.
+- **Open:** A real phone, Safari and Firefox.
+
 ## 2026-12-26 17:37: Departure advisor
 
 - **Done:** Each plan now says whether leaving later is safer, for example "Leave 4 h later: High risk miles drop from 50 to 0". Any of the next 48 hours can be compared and chosen.
