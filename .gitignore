@@ -28,3 +28,7 @@ test-results/
 .vscode/
 .DS_Store
 *.log
+
+# Cloudflare
+.wrangler/
+.dev.vars

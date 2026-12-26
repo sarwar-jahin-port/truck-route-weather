@@ -59,3 +59,7 @@ A safety tool must not present invented or outdated conditions as real. When a p
 ## 14. One API process with an in-memory cache
 
 It is enough for the expected traffic and has nothing extra to run. The cost is that a restart empties the cache. Move to Redis when a second process is needed.
+
+## 15. Weather requests go through a relay online
+
+Open-Meteo limits free use by address, and the host's addresses are shared with other apps. Its terms suggest Cloudflare Workers for this case. The relay only passes requests on, so the API works the same with or without it. The cost is one more service to deploy, and a slightly longer request.

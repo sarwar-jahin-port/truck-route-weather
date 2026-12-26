@@ -10,7 +10,7 @@
 
 Both apps run on Render, described in [render.yaml](../render.yaml): the API from its Dockerfile, and the frontend as static files. Render deploys `dev` after its automated checks pass. Production will be added with the first release.
 
-Staging uses the free plan, so expect it to be slow. With a tenth of a processor, about what that plan has, a new trip took 28 s locally, and 63 s across the country. It also sleeps after 15 minutes without visitors and takes about a minute to wake. The project uses free services only. Before the first release, other free hosts will be compared: the best one does not sleep, has at least half a processor and calls out from its own address. See the [measurements](testing.md#measured-results). See [CONTRIBUTING.md](../CONTRIBUTING.md) for how changes move between branches.
+Staging uses the free plan, so expect it to be slow. With a tenth of a processor, about what that plan has, a new trip took 28 s locally, and 63 s across the country. It also sleeps after 15 minutes without visitors and takes about a minute to wake. The project uses free services only. Other free hosts were [compared](research.md#hosting) before the first release. See the [measurements](testing.md#measured-results). See [CONTRIBUTING.md](../CONTRIBUTING.md) for how changes move between branches.
 
 ## Configuration
 
@@ -21,7 +21,8 @@ Staging uses the free plan, so expect it to be slow. With a tenth of a processor
 | `DJANGO_ALLOWED_HOSTS` | API | Accepted host names |
 | `CORS_ALLOWED_ORIGINS` | API | Allowed frontend addresses |
 | `ROUTING_BASE_URL`, `WEATHER_BASE_URL`, `GEOCODING_BASE_URL`, `GEOCODING_FALLBACK_BASE_URL` | API | Provider addresses |
-| `WEATHER_API_KEY` | API | Optional; for a paid weather plan, together with its `WEATHER_BASE_URL` |
+| `WEATHER_API_KEY` | API | The weather relay's key, together with its address in `WEATHER_BASE_URL` |
+| `RELAY_KEY` | Relay | The same key, stored as a Cloudflare secret |
 | `VISITOR_ADDRESS_HEADER` | API | The header in which the hosting proxy puts the visitor's address, used for request limits. `CF-Connecting-IP` on Render. It must be one that visitors cannot set themselves |
 | `VITE_API_BASE_URL` | Frontend | API address |
 
@@ -31,6 +32,21 @@ Staging uses the free plan, so expect it to be slow. With a tenth of a processor
 2. Check that both services are free, then apply. The secret key is generated; nothing has to be entered.
 3. If Render adds letters to an address because the name is taken, correct the addresses in `render.yaml`.
 4. From `backend`, plan real trips with `uv run python -m scripts.check_live_plans https://truck-route-weather-api-staging.onrender.com`.
+
+## Set up the weather relay
+
+Open-Meteo limits free use by address, and Render shares its addresses with other customers. The relay in `relay` is a small Cloudflare Worker that passes forecast requests on, because Open-Meteo counts Workers by their owner. It needs a free Cloudflare account.
+
+1. In `relay`, run `npm ci`, then `npx wrangler login` and sign in.
+2. Run `npm run deploy`. The first time it asks for a name for your `workers.dev` address. Note the address it prints.
+3. Create a long random key, for example with `openssl rand -hex 32`.
+4. Run `npx wrangler secret put RELAY_KEY` and paste the key. Until then the relay refuses everything.
+5. In Render, open the API's Environment page. Set `WEATHER_BASE_URL` to the relay's address and `WEATHER_API_KEY` to the key, then save.
+6. Plan real trips with the script in step 4 above.
+
+To go back, remove both variables in Render. The relay keeps no logs, because they would contain trip locations.
+
+To try it locally, put `RELAY_KEY=anything` in `relay/.dev.vars`, run `npm run dev` there, and start the API with `WEATHER_BASE_URL=http://127.0.0.1:8787` and the same key.
 
 ## Release
 
@@ -45,7 +61,8 @@ To roll back, redeploy the previous tag.
 
 | Symptom | Likely cause | Response |
 | --- | --- | --- |
-| "Weather data is busy" | Provider rate limit, often used up by other apps that share the host's address | Wait; it comes and goes. If frequent, move the API to a host with its own address |
+| "Weather data is busy" | Provider rate limit, often used up by other apps that share the host's address | Wait; it comes and goes. Check that the API uses the [weather relay](#set-up-the-weather-relay) |
+| "The weather service is not answering" on every new trip | The relay refuses the API | Check that `WEATHER_API_KEY` and `RELAY_KEY` are the same |
 | Place search finds cities but no street addresses | Photon is refusing the server, so the fallback answers | None; Photon is tried again every 10 minutes |
 | Stale weather banner | Weather provider is down | None needed for up to 6 hours |
 | 3D view has no terrain | Elevation tiles are unavailable | None; the 2D map is unaffected |

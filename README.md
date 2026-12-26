@@ -41,4 +41,10 @@ In `frontend`:
 npm run lint && npm run format:check && npm run typecheck && npm test && npm run build && npm run test:browser
 ```
 
+In `relay`, the small Cloudflare Worker for [weather requests](docs/operations.md#set-up-the-weather-relay):
+
+```bash
+npm ci && npm run format:check && npm run typecheck && npm test
+```
+
 GitHub Actions runs the same checks on every push, and also builds and starts the API's Docker image.

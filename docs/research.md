@@ -68,6 +68,30 @@ The terms also require the app to identify itself and credit OpenStreetMap.
 
 From the hosted server every search failed at once, so there is a second service. **Open-Meteo geocoding** (fallback): no key, worldwide, understands "Denver, CO" and ZIP codes, but has no street addresses. Parks and airports have to be filtered out.
 
+## Hosting
+
+Compared on 2026-12-26 for the first release. The project uses free services only. The API needs an outbound address that is not shared first, then speed, then no sleeping.
+
+**Decision:** stay on Render, and send weather requests through a small Cloudflare Worker. Open-Meteo's [terms](https://open-meteo.com/en/terms) suggest this for apps on Render, because it counts Workers by their owner. It is free, needs no server to maintain, and the API did not have to change. Render still sleeps and is slow. If the relay is refused too, Google Cloud is the next choice.
+
+| Host | Own address | Processor | Sleeps | Card needed | Notes |
+| --- | --- | --- | --- | --- | --- |
+| **[Google Cloud e2-micro](https://docs.cloud.google.com/free/docs/free-cloud-features)** (next choice) | Yes | A quarter, with [30-second bursts](https://docs.cloud.google.com/compute/docs/general-purpose-machines) to two | No | Yes | For the first 90 days a trial account cannot be billed, and its credit also covers a faster machine near the routing service. After that it stops unless upgraded; the free machine is in the US only |
+| [Oracle Cloud](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) | Yes | Two Arm cores | No | Not confirmed | Free machines can be out of stock, and idle ones can be taken back |
+| [Northflank](https://northflank.com/pricing) | Not on the free plan | Up to $20 of use a month; half a processor with 1 GB is $12 | No | [Yes](https://northflank.com/docs/v1/application/billing/pricing-on-northflank) | Simplest move, but may be refused like Render |
+| Render (staging today) | No | About a tenth | After 15 minutes | No | New trips are often refused |
+| [Koyeb](https://www.koyeb.com/docs/reference/instances) | Not checked | A tenth | After 1 hour | Not checked | As slow as Render |
+| [Cloudflare](https://developers.cloudflare.com/workers/platform/limits/) for the whole API | - | 10 ms per request | No | Not confirmed | Too little for planning a trip. Containers need a [paid plan](https://developers.cloudflare.com/containers/platform/pricing/) |
+| [Hugging Face Spaces](https://huggingface.co/docs/hub/spaces-overview) | Not checked | Two | Yes | - | Docker now needs a paid plan |
+
+A virtual machine needs more setup than the others: Docker, HTTPS and updates.
+
+**Other weather sources**, to avoid the limit without moving:
+
+- The US National Weather Service gives rain and snow as totals for up to 6 hours, which hides the worst hour.
+- [WeatherAPI](https://www.weatherapi.com/pricing) counts by key, but its free plan covers 3 days and one place per call. A long trip needs hundreds of places.
+- The visitor's browser could fetch the forecast, since Open-Meteo allows that and each visitor has their own allowance. It needs no card, but adds a step to planning, and the API would have to accept weather from the browser.
+
 ## Heatmap
 
 | Option | Result |

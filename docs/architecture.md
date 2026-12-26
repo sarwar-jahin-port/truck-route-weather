@@ -59,6 +59,7 @@ frontend/
   src/
     api/        client and generated types
     features/   trip-form, route-comparison, trip-map, forecast-slider
+relay/          Cloudflare Worker that passes weather requests on
 docs/
 ```
 

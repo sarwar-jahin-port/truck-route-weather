@@ -72,6 +72,21 @@ Checked on 2026-12-26 with live data, in Chromium, at 1440 x 900, 375 x 812 and 
 
 Not checked: other browsers, a real phone, and a screen reader.
 
+### Before the first release
+
+Checked on 2026-12-26 with live data, on a laptop.
+
+| Unavailable service | What the user gets |
+| --- | --- |
+| Routing | "The routing service is not answering", after 3.6 s |
+| Weather | "The weather service is not answering", after 4.3 s |
+| Photon place search | Results from the second place search, in 0.9 s |
+| Both place searches | "The place search is not answering" |
+
+The failures were simulated with an unreachable address. Each error can be retried.
+
+Requirements R1 to R3 and R5 to R7 were walked through in Chrome with a Chicago - Wilmington trip: a new plan took 3.8 s, gave three routes and 32 checkpoints with a forecast each, and the slider made no API requests. R4 is covered by the boundary tests. **This was not possible on staging**, where the weather service still refuses new trips.
+
 ### Heatmap
 
 Checked on 2026-12-26 in Chrome, with a recorded storm trip and three longer recorded trips.
