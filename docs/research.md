@@ -66,13 +66,13 @@ The terms also require the app to identify itself and credit OpenStreetMap.
 
 **Photon** (chosen): no key, and it returned matches in about 1 s. Many places share a name, so results must show the state. Without limits it also returns countries and rivers, so only cities, streets and addresses are requested, with a mild preference for the US.
 
-From the hosted server every search failed at once, so there is a second service. **Open-Meteo geocoding** (fallback): no key, worldwide, understands "Denver, CO" and ZIP codes, but has no street addresses. Parks and airports have to be filtered out.
+From the hosted server every search failed at once, so there is a second service. **Open-Meteo geocoding** (fallback): no key, worldwide, understands "Denver, CO" and ZIP codes, but has no street addresses. Parks and airports have to be filtered out. It finds nothing for "Denver CO", so a comma is tried before the last one or two words.
 
 ## Hosting
 
 Compared on 2026-12-26 for the first release. The project uses free services only. The API needs an outbound address that is not shared first, then speed, then no sleeping.
 
-**Decision:** stay on Render, and send weather requests through a small Cloudflare Worker. Open-Meteo's [terms](https://open-meteo.com/en/terms) suggest this for apps on Render, because it counts Workers by their owner. It is free, needs no server to maintain, and the API did not have to change. Render still sleeps and is slow. If the relay is refused too, Google Cloud is the next choice.
+**Decision:** stay on Render, and send weather requests through a small Cloudflare Worker. Open-Meteo's [terms](https://open-meteo.com/en/terms) suggest this for apps on Render, because it counts Workers by their owner. It is free, needs no server to maintain, and the API did not have to change. Render still sleeps and is slow. On staging every trip then worked, within the limit of 600 places a minute. If this stops working, Google Cloud is the next choice.
 
 | Host | Own address | Processor | Sleeps | Card needed | Notes |
 | --- | --- | --- | --- | --- | --- |
