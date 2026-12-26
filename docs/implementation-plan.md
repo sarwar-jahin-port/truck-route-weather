@@ -126,7 +126,7 @@ Planned as two reviews, delivered as one because the parts were easier to judge 
 3. Test with each provider unavailable.
 4. Accessibility check.
 5. Update the README with the live link.
-6. Merge `dev` into `main`, tag `v1.0.0` and check production.
+6. Merge `dev` into `main`, tag `v1.0.0`, [set up production](operations.md#set-up-production) and check it.
 
 **Finished when:** every requirement works in production.
 

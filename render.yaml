@@ -3,7 +3,7 @@ services:
   - type: web
     name: truck-route-weather-api-staging
     runtime: docker
-    # Slow and sleeps when idle, which is acceptable for staging only. See docs/operations.md.
+    # Slow and sleeps when idle, which is acceptable for staging. See docs/operations.md.
     plan: free
     # The routing service is in Germany, and a new trip calls it several times.
     region: frankfurt

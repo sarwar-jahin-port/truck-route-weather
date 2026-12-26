@@ -1,0 +1,55 @@
+# Production on Render, built from the main branch. See docs/operations.md.
+# It is separate from render.yaml so that a push to dev cannot change it. Keep the two alike.
+services:
+  - type: web
+    name: truck-route-weather-api-live
+    runtime: docker
+    # Sleeps after 15 minutes without visitors. See docs/operations.md.
+    plan: free
+    # The routing service is in Germany, and a new trip calls it several times.
+    region: frankfurt
+    branch: main
+    rootDir: backend
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        value: truck-route-weather-api-live.onrender.com
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://truck-route-weather-live.onrender.com
+      # Render is behind Cloudflare, which sets this itself.
+      - key: VISITOR_ADDRESS_HEADER
+        value: CF-Connecting-IP
+      # The weather relay. Render asks for both when the services are created.
+      - key: WEATHER_BASE_URL
+        sync: false
+      - key: WEATHER_API_KEY
+        sync: false
+
+  - type: web
+    name: truck-route-weather-live
+    runtime: static
+    branch: main
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://truck-route-weather-api-live.onrender.com
+    headers:
+      # File names change with their contents, so they can be kept.
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
