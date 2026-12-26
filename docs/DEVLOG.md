@@ -13,6 +13,22 @@ Entry format, one per reviewed piece of work:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-26 16:18: Faster long trips
+
+- **Done:** Less than half the processing for long trips, with the same routes and risk.
+- **Why:** New trips of 750 miles took 8 to 9 s in production, and cross-country ones 23 s. The target is 6 s.
+- **Built:**
+  - Points along a route are found once, using the distances that the routing service already sends.
+  - Checks for repeated roads and lines for the map skip work that cannot change the result.
+  - Large answers are read with `orjson`, and complete forecasts are checked in one step.
+- **Checked:**
+  - Limited to a tenth of a processor, Miami - Seattle went from 54 to 25 s and Chicago - Wilmington from 20 to 13 s. Results are in [testing.md](testing.md#faster-long-trips).
+  - Compared the full answers for six recorded trips before and after.
+  - 305 backend tests pass, two of them new.
+- **Open:**
+  - Not measured on the real server yet. Cross-country trips will probably still miss the target.
+  - The first trip after a start also loads the map data, which takes about half a second of a full processor.
+
 ## 2026-12-26 15:56: Version 1.0.0 is live
 
 - **Done:** Released `v1.0.0` to production and tested the [live app](https://truck-route-weather-live.onrender.com).

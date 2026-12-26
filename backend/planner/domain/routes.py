@@ -38,15 +38,19 @@ class Route:
     def seconds(self) -> float:
         return sum(self.segment_seconds)
 
-    # Kept because each route is compared with several others.
+    def points_every(self, step_miles: float) -> list[Coordinate]:
+        return points_every(self.points, self.segment_miles, step_miles)
+
+    # Kept because it is used many times, and a long route has over 30,000 points.
     @cached_property
-    def _half_mile_points(self) -> tuple[Coordinate, ...]:
-        return tuple(points_every(self.points, 0.5))
+    def half_mile_points(self) -> tuple[Coordinate, ...]:
+        """A point at every half mile."""
+        return tuple(self.points_every(0.5))
 
     @cached_property
     def mile_points(self) -> tuple[Coordinate, ...]:
         """A point at every mile."""
-        return self._half_mile_points[::2]
+        return self.half_mile_points[::2]
 
     @cached_property
     def drawing(self) -> tuple[Coordinate, ...]:
@@ -56,7 +60,7 @@ class Route:
     @cached_property
     def road(self) -> NearbyPoints:
         """Finds places on the same road as this route."""
-        return NearbyPoints(SAME_ROAD_MILES, self._half_mile_points)
+        return NearbyPoints(SAME_ROAD_MILES, self.half_mile_points)
 
 
 @dataclass(frozen=True)
@@ -86,12 +90,15 @@ def _share_on(route: Route, other: Route) -> float:
 
 def repeated_miles(route: Route) -> float:
     """Miles driven on road already used, such as into a city and back out."""
-    gap = REPEATED_AFTER_MILES / REPEATED_STEP_MILES
+    gap = round(REPEATED_AFTER_MILES / REPEATED_STEP_MILES)
+    points = route.points_every(REPEATED_STEP_MILES)
     seen = NearbyPoints(REPEATED_ROAD_MILES)
     repeated = 0
-    for index, point in enumerate(points_every(route.points, REPEATED_STEP_MILES)):
-        repeated += any(index - earlier > gap for earlier in seen.near(point))
-        seen.add(point)
+    for index, point in enumerate(points):
+        # Points are stored only once they are far enough behind to count.
+        if index > gap:
+            seen.add(points[index - gap - 1])
+        repeated += seen.has_near(point)
     return repeated * REPEATED_STEP_MILES
 
 

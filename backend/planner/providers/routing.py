@@ -4,6 +4,7 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 import httpx
+import orjson
 
 from planner.domain.geo import Coordinate
 from planner.domain.routes import Route
@@ -83,7 +84,7 @@ class OsrmClient:
         except httpx.TransportError as error:
             raise RoutingUnavailable("The routing service did not respond.") from error
         try:
-            body = response.json()
+            body = orjson.loads(response.content)
             code = body["code"]
         except (ValueError, KeyError, TypeError) as error:
             raise RoutingUnavailable(

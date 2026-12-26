@@ -112,6 +112,31 @@ The weather service allows 600 places a minute. Chicago - Wilmington needs 124 a
 
 Chicago - Wilmington took between 3.7 s and 9.0 s over the day, so the free server's speed varies. For Miami - Seattle, all weather requests reached the relay within about 2 s; the rest of the time is routing and processing on the server.
 
+### Faster long trips
+
+Measured on 2026-12-26 after version 1.0.0. Most of the wait was the API's own processing, which a tenth of a processor makes about ten times slower. The largest part was walking the full road line, up to 36,000 points, again for each check.
+
+Processing for a new trip, with recorded answers from the routing and weather services. Middle of five runs on a laptop.
+
+| Trip | Before | After |
+| --- | --- | --- |
+| Dallas - Fort Worth | 67 ms | 47 ms |
+| Sacramento - Reno | 178 ms | 94 ms |
+| Denver - Salt Lake City | 482 ms | 229 ms |
+| Kansas City - Denver | 628 ms | 317 ms |
+| Chicago - Wilmington | 684 ms | 313 ms |
+| Miami - Seattle | 2,082 ms | 899 ms |
+
+Whole trip with live services, in the Docker image limited to a tenth of a processor. One run each, after a first trip.
+
+| Trip | Before | After |
+| --- | --- | --- |
+| Kansas City - Denver | 17.9 s | 9.5 s |
+| Chicago - Wilmington | 19.6 s | 13.1 s |
+| Miami - Seattle | 53.9 s | 25.4 s |
+
+Routes, times, risk, checkpoints and recommendations are identical in all six recorded trips. The drawn lines keep slightly different points within the same accuracy, and one heatmap lost 3 of 151 cells at its outer edge. The real server is faster than this limit, and has not been measured with the change yet.
+
 ### Heatmap
 
 Checked on 2026-12-26 in Chrome, with a recorded storm trip and three longer recorded trips.

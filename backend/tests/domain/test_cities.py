@@ -42,6 +42,13 @@ def test_best_detour_prefers_the_quicker_of_two_similar_cities() -> None:
     assert best_detour([slow, quick], [BASE], DIRECT, BASE.seconds * 1.5) == quick
 
 
+def test_best_detour_prefers_a_slower_city_that_is_much_further_from_known_routes() -> None:
+    close = Detour(Coordinate(40.3, -98), BASE.seconds * 1.02)
+    far = Detour(Coordinate(40.8, -98), BASE.seconds * 1.1)
+
+    assert best_detour([close, far], [BASE], DIRECT, BASE.seconds * 1.5) == far
+
+
 def test_best_detour_skips_cities_on_a_known_route_or_too_slow() -> None:
     on_route = Detour(Coordinate(40.01, -98), BASE.seconds)
     too_slow = Detour(Coordinate(41, -98), BASE.seconds * 1.6)
