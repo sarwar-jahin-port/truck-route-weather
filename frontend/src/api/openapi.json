@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "Truck route weather API",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "description": "Plans truck routes using the weather expected on arrival at each point."
     },
     "paths": {
