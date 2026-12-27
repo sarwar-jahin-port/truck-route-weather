@@ -681,6 +681,7 @@ p.message {
 }
 
 .route-cards {
+  container-type: inline-size;
   display: grid;
   gap: 10px;
   margin-top: 8px;
@@ -792,6 +793,13 @@ p.message {
   grid-template-columns: repeat(4, auto);
   justify-content: space-between;
   gap: 8px;
+}
+
+/* Four in a row need 361px on the longest trips. */
+@container (max-width: 22.75rem) {
+  .route-card dl {
+    grid-template-columns: repeat(2, auto);
+  }
 }
 
 dt {
@@ -1428,10 +1436,6 @@ dd {
 
   .legend-scale i {
     width: 7px;
-  }
-
-  .route-card dl {
-    grid-template-columns: repeat(2, auto);
   }
 
   .sign-facts {
