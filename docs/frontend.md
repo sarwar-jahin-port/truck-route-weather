@@ -4,9 +4,28 @@ React, TypeScript (strict), Vite, MapLibre GL and Three.js.
 
 ## Screen
 
-The map fills the screen beside a panel, which holds the form, the recommendation, three route cards and the checkpoints of the selected route, in that order. The forecast slider sits along the bottom. On a phone the map stays visible above the panel.
+The map fills the screen beside a panel, which holds the form, the recommendation, three route cards and the checkpoints of the selected route, in that order. The forecast slider sits along the bottom.
 
-After a trip is planned, the form shrinks to one summary with a "Change trip" button, so the answer comes first. On a phone it starts that way.
+### On a phone
+
+The map fills the screen, as in a navigation app, and everything else floats on it:
+
+| Part | Purpose |
+| --- | --- |
+| Trip bar at the top | Shows the trip. Before the first one it asks "Where are you driving?". Opens the form as a page of its own |
+| Buttons below it | Risk, wind, rain, snow or off |
+| Time bar | Date, time, truck position and play |
+| Sheet at the bottom | Shows the recommended route, its time and arrival. Goes up for the routes and checkpoints |
+| Full-screen button | Leaves only the map and the time bar. Wider screens have it too |
+
+- The sheet is an ordinary scrolling area, so it moves like the rest of the phone. "Show details" and "Show map" do the same without dragging, and "See on map" lowers it after a choice.
+- The recommendation names the worst weather on the way, with its time and mile. Pressing it shows the place on the map.
+- A colour scale from Low to No travel replaces the legend's letters, which need names to make sense.
+- The app can be added to the home screen and then opens without the browser's bars. It still needs a connection.
+
+"When to leave" follows the recommendation. It suggests a later departure only if that avoids High or worse weather. One bar for each hour shows the worst level by height as well as colour, and a slider over the bars reads any hour. "Use this departure" plans the trip for that time.
+
+After a trip is planned, the form shrinks to the trip bar with a "Change" button, so the answer comes first. On a phone it starts that way.
 
 The app opens with a real trip, planned live, so there is a result before anything is typed. It is Sacramento - Reno: short enough to plan quickly, over a mountain pass, and with three clearly different routes.
 
@@ -72,13 +91,18 @@ The 3D view adds to the 2D map and uses the same data.
 | Terrain and tilted camera | Real elevation data |
 | Rain and snow | Forecast rate at that place and hour |
 | Wind streaks | Forecast speed and direction |
-| Truck | Position at the slider's hour |
+| Truck | Position at the slider's hour, facing along the road |
 
 - MapLibre draws the terrain. One Three.js layer draws the weather and truck in the same scene.
-- Three.js loads after the 2D map is usable, so it does not delay the first result.
-- Users can switch between 2D and 3D. The app starts in 2D when WebGL 2 is missing or reduced motion is set, and returns to 2D if frames stay slow.
-- Animation stops when the tab is hidden.
-- Terrain height is exaggerated for legibility, and the interface says so.
+- The app starts in 2D. Three.js and the terrain load when the user switches to 3D, so they do not delay the first result.
+- The view opens at the truck and moves only when the truck would leave the middle of the map. Going back to 2D shows the whole trip again.
+- Heavier rain or snow draws more drops or flakes, up to the No Travel limit from the API. Faster wind draws more and longer streaks.
+- Weather is blended between cells and fades with distance from the routes in the same way as the shading. Nothing is drawn where the forecast is Unknown.
+- The slider and the choice of risk, wind, rain, snow or off work in both views.
+- The app returns to 2D, and says why, when the view stays under 20 frames a second for about 5 seconds, when Three.js cannot load, or when the browser takes the graphics card away.
+- With reduced motion, the weather is a still picture and the truck jumps instead of driving.
+- Animation stops when the tab is hidden or when there is nothing to move.
+- Heights are drawn 5 times taller for legibility, and the interface says so. The truck is drawn far larger than life.
 
 ## Visual rules
 

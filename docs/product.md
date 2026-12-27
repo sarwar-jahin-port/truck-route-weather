@@ -27,13 +27,11 @@ Recommend the safest reasonable route using the weather expected at each point o
 
 The exact rules are in [backend.md](backend.md).
 
-## Planned additions
+## Beyond the requirements
 
 **3D view.** Real terrain, with moving rain, snow and wind drawn from the forecast and a truck that follows the slider. It makes mountain passes and storm timing easy to see. The 2D map does everything the requirements need, so the 3D view never blocks an answer.
 
-**Departure advisor.** Scores the same routes for each departure in the next 48 hours, for example "Leave 5 hours later: Severe miles drop from 84 to 0."
-
-Both start only after R1-R7 work together on staging.
+**Departure advisor.** Scores the same routes for each departure in the next 48 hours, for example "Leave 4 h later: High risk miles drop from 50 to 0."
 
 ## Quality goals
 
@@ -44,7 +42,7 @@ Both start only after R1-R7 work together on staging.
 | Slider | Under 8 ms of scripting per frame |
 | Accessibility | WCAG 2.2 AA; risk never shown by colour alone |
 
-These are targets. Measured results will be recorded in [testing.md](testing.md).
+These are targets. The [measured results](testing.md#measured-results) say which are met.
 
 ## Principles
 

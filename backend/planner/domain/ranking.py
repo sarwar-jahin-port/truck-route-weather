@@ -76,14 +76,22 @@ def _average_risk(route: ScoredRoute) -> float:
 
 
 # In order of importance. Lower is better, and each one matters only if all before it are equal.
-_CRITERIA: tuple[Callable[[ScoredRoute], float], ...] = (
+_DANGER: tuple[Callable[[ScoredRoute], float], ...] = (
     _group,
     _no_travel_miles,
     _severe_miles,
     _high_miles,
+)
+_CRITERIA: tuple[Callable[[ScoredRoute], float], ...] = (
+    *_DANGER,
     _average_risk,
     lambda route: route.seconds,
 )
+
+
+def danger(route: ScoredRoute) -> list[float]:
+    """The part of the ranking about dangerous miles, for comparing the same trip over time."""
+    return [criterion(route) for criterion in _DANGER]
 
 
 def rank(routes: Iterable[ScoredRoute]) -> list[ScoredRoute]:

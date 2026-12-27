@@ -86,6 +86,33 @@ class RecommendationOutput(serializers.Serializer[Any]):
     reasons = serializers.ListField(child=serializers.CharField())
 
 
+class DepartureOutput(serializers.Serializer[Any]):
+    departure = serializers.DateTimeField()
+    departure_local = serializers.CharField(
+        help_text="On the clocks at the origin. Plan the trip with this value for the details."
+    )
+    arrival = serializers.DateTimeField()
+    route_id = serializers.CharField(help_text="The best route at this time, even if it is unsafe.")
+    worst_level = serializers.ChoiceField(
+        choices=LEVEL_NAMES, help_text="On that route. unknown if part of the forecast is missing."
+    )
+    miles_by_level = MilesByLevelOutput()
+
+
+class DeparturesOutput(serializers.Serializer[Any]):
+    options = DepartureOutput(
+        many=True,
+        help_text="The chosen departure, then each of the next 48 hours that can be planned.",
+    )
+    first_without_severe = serializers.IntegerField(
+        allow_null=True,
+        help_text="Position of the first option without Severe, No Travel or Unknown miles.",
+    )
+    lowest_risk = serializers.IntegerField(
+        help_text="Position of the option with the fewest dangerous miles, the earliest if equal."
+    )
+
+
 class HourlyField(serializers.ListField):
     """One row for each hour, with one value for each cell."""
 
@@ -142,6 +169,7 @@ class PlanOutput(serializers.Serializer[Any]):
     destination = PlaceOutput()
     routes = RouteOutput(many=True, help_text="Best first.")
     recommendation = RecommendationOutput()
+    departures = DeparturesOutput()
     heatmap = HeatmapOutput()
     legend = LegendOutput()
     weather = ForecastStateOutput()

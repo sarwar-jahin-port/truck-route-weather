@@ -126,6 +126,7 @@ export function TripForm({ initial, isPlanning, apiErrors, onSubmit }: Props) {
               setLoad(event.target.value)
             }}
           />
+          {!loadError && <p className="field-hint">0 if empty</p>}
           {loadError && (
             <p id="load-error" className="field-error">
               {loadError}
@@ -154,7 +155,7 @@ export function TripForm({ initial, isPlanning, apiErrors, onSubmit }: Props) {
       </fieldset>
 
       <button type="submit" className="primary" disabled={isPlanning}>
-        {isPlanning ? 'Planning…' : 'Compare routes'}
+        {isPlanning ? 'Planning…' : 'Find the safest route'}
       </button>
     </form>
   )

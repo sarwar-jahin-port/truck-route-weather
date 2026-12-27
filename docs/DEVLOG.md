@@ -13,6 +13,58 @@ Entry format, one per reviewed piece of work:
 - **Open:** known gaps or follow-ups
 -->
 
+## 2026-12-26 18:02: Ready for version 1.1.0
+
+- **Done:** Completed the README with screenshots, decisions, measured results, limits and next steps. Followed it in an empty container, where the app ran after 34 s.
+- **Fixed on the way:** Browser tests failed on some pushes to GitHub, although the app was right.
+  - GitHub's machines have no graphics card, so the 3D view correctly returned to 2D during a test that needed 3D. That test now gives the 3D code a steady clock. Returning to 2D has its own test.
+  - The slider's speed test shared the processor with a 3D test. It now runs alone, after the others.
+- **Checked:** Staging has the phone layout and the departure advisor. Chicago - Wilmington took 5.7 s and Miami - Seattle 15.4 s there.
+- **Open:** A real phone, Safari and Firefox.
+
+## 2026-12-26 17:37: Departure advisor
+
+- **Done:** Each plan now says whether leaving later is safer, for example "Leave 4 h later: High risk miles drop from 50 to 0". Any of the next 48 hours can be compared and chosen.
+- **Why:** The best route through a storm is often the same road a few hours later.
+- **Built:**
+  - Every hour is scored with the existing rules in the same request, using the forecast already fetched.
+  - A later time is suggested only if it avoids High or worse weather.
+- **Checked:**
+  - All 49 departures equal planning each trip directly, also on three live trips. Choosing one live took 0.3 s.
+  - It adds about 20 ms to a 750-mile trip and 90 ms across the country.
+- **Fixed on the way:**
+  - Routes were remembered by calendar day, so another day started a new search that could find other routes. They are now remembered by the winter closures near the trip.
+  - On phones 320 px wide, the results were cut off at the right.
+- **Open:** Earlier departures than the chosen one are not compared.
+
+## 2026-12-26 17:15: Phone layout like a navigation app
+
+- **Done:** On phones the map fills the screen. The trip, kinds of weather, time and answer float on it, and details come up in a sheet. A button leaves only the map.
+- **Why:** The map had a third of the screen, the answer needed scrolling, and first-time users were not told where to enter a trip.
+- **Built:**
+  - The sheet uses the browser's own scrolling and snapping instead of a drag library.
+  - The recommendation names the worst weather on the way. Wording is plainer: "Find the safest route", "Weather along route 1", average risk "of 4".
+  - The app can be added to the home screen.
+- **Checked:**
+  - Screens of 320, 390 and 844 px wide and a desktop, with loading, error and no-safe-route states. The accessibility scan finds no violations.
+  - New browser tests cover the sheet, the full-screen map and planning a trip on a phone.
+- **Fixed on the way:** Choosing the worst weather could raise the sheet over the map. Turning the phone upright could open the form, and turning it sideways left the route outside the map.
+- **Open:** Not tried on a real phone or in Safari.
+
+## 2026-12-26 17:00: 3D view
+
+- **Done:** The map can switch to 3D: real terrain, a truck that drives along the route with the slider, and moving rain, snow and wind from the forecast.
+- **Why:** Mountain passes and the timing of a storm are easier to see.
+- **Built:**
+  - MapLibre draws the terrain, and one Three.js layer in the same scene draws the truck and the weather. The graphics card looks up the forecast for each drop, so a new hour costs almost nothing.
+  - The app returns to 2D by itself when 3D stays slow, cannot load, or loses the graphics card. If that happens in 2D, the map is now drawn again.
+- **Checked:**
+  - 60 frames a second at phone size and 28 at desktop size, on a laptop with an old graphics card. The first result takes as long as before. Results are in [testing.md](testing.md#3d-view).
+  - The slow-device check worked for real when two browsers shared the graphics card.
+  - Unit tests compare every cell with the plan and check the wind direction. Browser tests cover switching, missing terrain, reduced motion and each way back to 2D.
+- **Fixed on the way:** The switch was first in the bottom corner, where the open credits covered it on phones.
+- **Open:** Speed on a real phone is not measured.
+
 ## 2026-12-26 16:32: Speed measured on staging
 
 - **Done:** Timed the faster version on staging against version 1.0.0 on production.

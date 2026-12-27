@@ -3,8 +3,16 @@
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
+from planner.domain.departures import (
+    Departure,
+    first_without_severe,
+    lowest_risk,
+    worst_level,
+)
 from planner.domain.geo import Coordinate
+from planner.domain.ranking import RiskSummary
 from planner.domain.risk import (
     LOAD_RULES,
     RAIN_INCHES_PER_HOUR,
@@ -35,13 +43,21 @@ def place_json(place: Place) -> dict[str, Any]:
 
 def plan_json(plan: TripPlan, origin: Mapping[str, Any], destination: Mapping[str, Any]) -> Any:
     recommendation = plan.recommendation
+    start = _place(origin)
     return {
-        "origin": place_json(_place(origin)),
+        "origin": place_json(start),
         "destination": place_json(_place(destination)),
         "routes": [_route(route, rank) for rank, route in enumerate(plan.routes, start=1)],
         "recommendation": {
             "route_id": recommendation.route.id if recommendation.route else None,
             "reasons": list(recommendation.reasons),
+        },
+        "departures": {
+            "options": [
+                _departure(departure, time_zone_at(start.position)) for departure in plan.departures
+            ],
+            "first_without_severe": first_without_severe(plan.departures),
+            "lowest_risk": lowest_risk(plan.departures),
         },
         "heatmap": _heatmap(plan.heatmap),
         "legend": legend_json(),
@@ -89,14 +105,29 @@ def _route(planned: PlannedRoute, rank: int) -> dict[str, Any]:
         "distance_miles": round(route.miles, 1),
         "duration_seconds": round(route.seconds),
         "arrival": _utc(planned.checkpoints[-1].checkpoint.eta),
-        "miles_by_level": {
-            **{level_name(level): round(miles, 1) for level, miles in risk.miles_by_level.items()},
-            UNKNOWN: round(risk.unknown_miles, 1),
-        },
+        "miles_by_level": _miles_by_level(risk),
         "average_risk": None if risk.average_risk is None else round(risk.average_risk, 2),
         # GeoJSON order: longitude first.
         "line": [[round(point.lon, 5), round(point.lat, 5)] for point in route.drawing],
         "checkpoints": [_checkpoint(report) for report in planned.checkpoints],
+    }
+
+
+def _departure(departure: Departure, zone: ZoneInfo) -> dict[str, Any]:
+    return {
+        "departure": _utc(departure.time),
+        "departure_local": departure.time.astimezone(zone).replace(tzinfo=None).isoformat(),
+        "arrival": _utc(departure.arrival),
+        "route_id": departure.route.id,
+        "worst_level": level_name(worst_level(departure.route.risk)),
+        "miles_by_level": _miles_by_level(departure.route.risk),
+    }
+
+
+def _miles_by_level(risk: RiskSummary) -> dict[str, float]:
+    return {
+        **{level_name(level): round(miles, 1) for level, miles in risk.miles_by_level.items()},
+        UNKNOWN: round(risk.unknown_miles, 1),
     }
 
 

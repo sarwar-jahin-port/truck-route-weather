@@ -67,7 +67,7 @@ REST_FRAMEWORK = {
 SPECTACULAR_SETTINGS = {
     "TITLE": "Truck route weather API",
     "DESCRIPTION": "Plans truck routes using the weather expected on arrival at each point.",
-    "VERSION": "1.0.0",
+    "VERSION": "1.1.0",
     "OAS_VERSION": "3.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "ENUM_NAME_OVERRIDES": {"RiskLevelName": "planner.api.schema.LEVEL_NAMES"},

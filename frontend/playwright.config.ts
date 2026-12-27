@@ -10,6 +10,11 @@ export default defineConfig({
     channel: 'chrome',
     trace: 'retain-on-failure',
   },
+  projects: [
+    { name: 'app', testIgnore: /speed/ },
+    // On its own after the rest, because other tests would take processor time from it.
+    { name: 'speed', testMatch: /speed/, dependencies: ['app'] },
+  ],
   webServer: {
     command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
     url: 'http://127.0.0.1:4173',

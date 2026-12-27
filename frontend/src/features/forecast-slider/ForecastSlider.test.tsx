@@ -5,7 +5,14 @@ import { recordedPlan } from '../../test/plan'
 import { ForecastSlider } from './ForecastSlider'
 
 const best = recordedPlan.routes[0]
-const props = { map: null, plan: recordedPlan, routeId: best?.id ?? '', checkpoint: null }
+const props = {
+  map: null,
+  plan: recordedPlan,
+  routeId: best?.id ?? '',
+  checkpoint: null,
+  is3D: false,
+  onProblem3D: () => undefined,
+}
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -56,7 +63,7 @@ test('moving the slider by hand stops playing', () => {
 test('a chosen checkpoint moves the slider to its arrival, and a new plan to departure', () => {
   const { rerender } = render(<ForecastSlider {...props} />)
   rerender(<ForecastSlider {...props} checkpoint={(best?.checkpoints.length ?? 0) - 1} />)
-  expect(slider().valueAsNumber).toBe(3) // It arrives after 2 h 37 min.
+  expect(slider().valueAsNumber).toBe(4) // It arrives after 3 h 45 min.
 
   rerender(<ForecastSlider {...props} plan={{ ...recordedPlan }} />)
   expect(slider().valueAsNumber).toBe(0)

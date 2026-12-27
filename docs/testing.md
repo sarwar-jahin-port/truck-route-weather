@@ -5,8 +5,8 @@
 | Domain | Every rule, boundary and tie-break | pytest, Hypothesis |
 | Provider | Unit conversion, gaps, timeouts, 429, using recorded responses | pytest |
 | API | Validation, response shape, error codes | pytest |
-| Frontend | Slider logic, heatmap blending, states | Vitest |
-| Browser | Plan a trip; move the slider with zero requests to the API; switch between 2D and 3D | Playwright |
+| Frontend | Slider logic, heatmap blending, wind direction, slow-frame check, states | Vitest |
+| Browser | Plan a trip; move the slider with zero requests to the API; switch between 2D and 3D, and each way back to 2D; use the sheet and the trip form on a phone | Playwright |
 
 ## Cases that must exist
 
@@ -17,6 +17,7 @@
 - **Time:** arrival on the hour and half hour; crossing time zones; daylight-saving changes
 - **Weather units:** the test fails if the provider's reported units change
 - **Structure:** the test fails if domain code imports Django or a provider
+- **Departures:** each one equals planning that trip directly; closures near and far; the 7-day limit; a repeated hour
 
 ## Automated checks
 
@@ -35,6 +36,10 @@ Compared with the [product targets](product.md#quality-goals).
 | Miami - Seattle, 3,302 mi | **7.8 s** | **312 ms** | 141 KB |
 
 Trips across the whole country miss the target. Most of the time is spent waiting for the routing service. Chicago - Buffalo, Kansas City - Denver and Minneapolis - Seattle took 5.3 to 5.5 s before the last speed improvements.
+
+**Departure advisor, 2026-12-26.** Time added to a repeated plan on the same laptop: about 20 ms for the size of Chicago - Wilmington, and 90 ms for Miami - Seattle.
+
+The three trips with the advisor took 2.8 s, 3.8 s and 7.0 s with live services. Every departure compared with a direct plan was the same.
 
 **Hosting size, 2026-12-26.** The same image and laptop, limited to 512 MB and part of a processor. Chicago - Wilmington, one run each.
 
@@ -58,6 +63,23 @@ Production should have at least 0.5.
 | Miami - Seattle | over 16 s | 2.1 s |
 
 This is faster than the local simulation, but over the 6 s target. The first Miami - Seattle attempt spent 16.4 s and was then refused by the weather limit, after three other new trips in the same minute. A minute later it finished in 7.8 s, using the routes already found.
+
+### Before version 1.1.0
+
+Staging on 2026-12-26, called from Dhaka. One run each.
+
+| Trip | New plan (target 6 s) | Repeated |
+| --- | --- | --- |
+| Dallas - Fort Worth | 2.6 s | 0.3 s |
+| Sacramento - Reno | 3.4 s | 0.4 s |
+| Chicago - Wilmington | 5.7 s | 1.4 s |
+| Miami - Seattle | **15.4 s** | 3.5 s |
+
+In Chrome at 390 x 844 and 1440 x 900, the first trip was on screen 3.9 s after opening the page. Choosing another departure took 0.7 s and 1.8 s, 3D opened, and the accessibility scan found no violations.
+
+### Setup from scratch
+
+On 2026-12-26 the [README](../README.md) was followed in an empty Linux container with only Node.js 24 and uv. The app ran after 34 s, planned a live trip from Denver to Cheyenne, and every check except the browser tests passed. The container has no Chrome, so those ran on a laptop.
 
 ### Planner interface
 
@@ -159,3 +181,20 @@ Checked on 2026-12-26 in Chrome, with a recorded storm trip and three longer rec
 | Accessibility scan (axe, WCAG 2.2 AA), desktop and phone | No violations |
 
 The speed is measured on a laptop with the production build, one step for each display frame. It includes React and the map library, but not the work of the graphics card. A slow phone was not measured.
+
+### 3D view
+
+Checked on 2026-12-26 in Chrome with the production build, on a laptop with an old, slow graphics card. The trips are the recorded storm trip and a live Chicago - Wilmington plan.
+
+| Check | Result |
+| --- | --- |
+| Frames a second, phone size (390 x 844) | 61, and 60 with the processor slowed 4 times |
+| Frames a second while playing, phone size | 46 |
+| Frames a second, desktop size (1440 x 900) | 28 |
+| Time to the route cards, before and after adding 3D | 518 ms and 505 ms |
+| Time to the 2D map with the truck, before and after | 2,255 ms and 2,122 ms |
+| Extra download before switching to 3D | 1 kB compressed |
+| Download when switching to 3D | 138 kB compressed, and the terrain in view |
+| Accessibility scan (axe, WCAG 2.2 AA), one desktop and two phone sizes | No violations |
+
+The two times are the middle of seven runs at phone size with the processor slowed 4 times and a recorded plan. The differences are within normal variation. **A real phone was not measured.** Its graphics card can be slower or faster than this laptop's.

@@ -94,6 +94,36 @@ export interface components {
             causes: components["schemas"]["CausesEnum"][];
             load_raised_level: boolean;
         };
+        DepartureOutput: {
+            /** Format: date-time */
+            departure: string;
+            /** @description On the clocks at the origin. Plan the trip with this value for the details. */
+            departure_local: string;
+            /** Format: date-time */
+            arrival: string;
+            /** @description The best route at this time, even if it is unsafe. */
+            route_id: string;
+            /**
+             * @description On that route. unknown if part of the forecast is missing.
+             *
+             *     * `low` - low
+             *     * `moderate` - moderate
+             *     * `high` - high
+             *     * `severe` - severe
+             *     * `no_travel` - no_travel
+             *     * `unknown` - unknown
+             */
+            worst_level: components["schemas"]["RiskLevelName"];
+            miles_by_level: components["schemas"]["MilesByLevelOutput"];
+        };
+        DeparturesOutput: {
+            /** @description The chosen departure, then each of the next 48 hours that can be planned. */
+            options: components["schemas"]["DepartureOutput"][];
+            /** @description Position of the first option without Severe, No Travel or Unknown miles. */
+            first_without_severe: number | null;
+            /** @description Position of the option with the fewest dangerous miles, the earliest if equal. */
+            lowest_risk: number;
+        };
         ErrorOutput: {
             code: string;
             message: string;
@@ -184,6 +214,7 @@ export interface components {
             /** @description Best first. */
             routes: components["schemas"]["RouteOutput"][];
             recommendation: components["schemas"]["RecommendationOutput"];
+            departures: components["schemas"]["DeparturesOutput"];
             heatmap: components["schemas"]["HeatmapOutput"];
             legend: components["schemas"]["LegendOutput"];
             weather: components["schemas"]["ForecastStateOutput"];

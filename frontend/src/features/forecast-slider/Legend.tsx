@@ -21,19 +21,29 @@ export function Legend({ layer, limits }: Props) {
     }[layer]
 
   return (
-    <ul className="legend" aria-label="Risk levels">
-      {LEVEL_ORDER.map((level) => (
-        <li key={level}>
-          <LevelBadge level={level} />
-          <span className="legend-name">{LEVELS[level].name}</span>
-          {starts && level !== 'low' && level !== 'unknown' && (
-            <span className="legend-limit">
-              {level === 'no_travel' && !starts.no_travel_at_limit ? 'over ' : 'from '}
-              {starts[level]} {starts.unit}
-            </span>
-          )}
-        </li>
-      ))}
-    </ul>
+    <>
+      {/* A phone has room for the scale, but not for every name. */}
+      <p className="legend-scale" aria-hidden="true">
+        Low
+        {LEVEL_ORDER.filter((level) => level !== 'unknown').map((level) => (
+          <i key={level} style={{ background: LEVELS[level].color }} />
+        ))}
+        No travel
+      </p>
+      <ul className="legend" aria-label="Risk levels">
+        {LEVEL_ORDER.map((level) => (
+          <li key={level}>
+            <LevelBadge level={level} />
+            <span className="legend-name">{LEVELS[level].name}</span>
+            {starts && level !== 'low' && level !== 'unknown' && (
+              <span className="legend-limit">
+                {level === 'no_travel' && !starts.no_travel_at_limit ? 'over ' : 'from '}
+                {starts[level]} {starts.unit}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
