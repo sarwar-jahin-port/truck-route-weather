@@ -1,14 +1,37 @@
 # Truck Route Weather
 
-Tells a truck driver which route is safest, using the weather **expected at each point when the truck gets there**, the weight of the load and the driving time. It also says when leaving later avoids the worst of a storm.
+[![Checks](https://github.com/sarwar-jahin-port/truck-route-weather/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/sarwar-jahin-port/truck-route-weather/actions/workflows/checks.yml)
 
-**[Open the live app](https://truck-route-weather-live.onrender.com)** · [API reference](https://truck-route-weather-api-live.onrender.com/api/docs) · [Documentation](docs/README.md)
+**The safest route for a truck, using the weather at each point when the truck gets there, not the weather now.**
 
-It runs on free hosting that sleeps when nobody uses it, so the first trip can take about a minute.
+### [▶ Open the live app](https://truck-route-weather-live.onrender.com)
+
+[API reference](https://truck-route-weather-api-live.onrender.com/api/docs) · [Architecture](docs/architecture.md) · [Decisions](docs/decisions.md) · [Development log](docs/DEVLOG.md)
+
+*Free hosting sleeps when nobody uses it, so the first trip can take about a minute.*
 
 ![Three routes from Sacramento to Reno through a winter storm. The recommended one goes around the worst weather, and leaving three hours later is suggested.](docs/images/desktop.webp)
 
-*Sacramento to Reno on 26 December 2026, with the real forecast. The fastest route has twice as many High risk miles.*
+*A real forecast from 26 December 2026. The fastest route has twice as many High risk miles, so the app recommends a slower one, and says that leaving three hours later avoids them all.*
+
+## At a glance
+
+| | |
+| --- | --- |
+| **Problem** | A storm 700 miles away matters only if it is still there when the truck arrives |
+| **Answer** | Three routes ranked by danger, the reasons, and a better time to leave |
+| **Backend** | Python, Django REST Framework, with the safety rules in plain Python |
+| **Frontend** | React, TypeScript, MapLibre, Three.js |
+| **Quality** | 444 automated tests, strict types, and checks on every push |
+| **Running** | Staging and production on Render, with a small Cloudflare Worker for weather requests |
+| **Development time** | About 7 to 8 hours, over three days |
+
+## Try it in a minute
+
+1. Open the [live app](https://truck-route-weather-live.onrender.com) and enter **Sacramento, CA** to **Reno, NV**, with a load of 42,000 lb. In winter this road crosses mountain storms.
+2. Read why the first route is recommended, then look at **When to leave**.
+3. Drag the slider to move the weather and the truck through the trip.
+4. Switch to **3D**.
 
 ## What it does
 
@@ -23,14 +46,29 @@ It runs on free hosting that sleeps when nobody uses it, so the first trip can t
 
 ![On a phone: the map with the answer below it, the best time to leave, and the 3D map in full screen](docs/images/phone.webp)
 
-## How the answer is made
+## How it works
+
+```mermaid
+flowchart LR
+    F[React app] -->|one request| A[Django API]
+    A --> S[Trip planning]
+    S --> D[Safety rules<br/>plain Python]
+    S --> P[Providers]
+    P --> O[OSRM<br/>routes]
+    P --> W[Open-Meteo<br/>weather]
+    P --> G[Photon<br/>places]
+```
 
 1. OSRM gives the fastest routes. If fewer than three are really different, more are requested through cities beside the way.
 2. Checkpoints are placed along each route, with the time the truck reaches them.
 3. Open-Meteo gives the hourly forecast for each area the routes pass.
 4. Fixed rules turn wind, rain, snow and load into a level from Low to No Travel. Routes are ranked by their most dangerous miles first, and driving time last.
 
-Django does all of this in one request. React only shows the result, so moving the slider never calls the API. The [architecture](docs/architecture.md) has the details, and the [exact rules](docs/backend.md) are written down.
+- **The slider never calls the API.** One response holds all 49 hours, so moving it stays smooth.
+- **The safety rules use neither Django nor the network.** They can be tested alone, on both sides of every limit. See [risk.py](backend/planner/domain/risk.py) and [its tests](backend/tests/domain/test_risk.py).
+- **React never decides risk.** It only shows what the server decided.
+
+The [architecture](docs/architecture.md) has the details, and the [exact rules](docs/backend.md) are written down.
 
 ## Decisions worth knowing
 
@@ -70,6 +108,10 @@ One run each, on 26 December 2026. The longest trips miss the target. [All measu
 3. A server that does not sleep, with a shared cache.
 4. Alerts when the forecast changes for a planned trip.
 
+## How it was built
+
+In about 7 to 8 hours of development over three days. The work was split into phases, each on its own branch, reviewed and tested on staging before release. The [development log](docs/DEVLOG.md) has the history, including what went wrong, and [CONTRIBUTING.md](CONTRIBUTING.md) the workflow.
+
 ## Run it locally
 
 You need [uv](https://docs.astral.sh/uv/) and Node.js 24. uv installs Python 3.14 if it is missing. No accounts or keys are needed.
@@ -98,7 +140,8 @@ npm run dev
 
 Open http://localhost:5173.
 
-## Checks
+<details>
+<summary><b>Run the checks</b></summary>
 
 In `backend`, with `UV_ENV_FILE=.env` set as above:
 
@@ -120,6 +163,8 @@ npm ci && npm run format:check && npm run typecheck && npm test
 
 GitHub Actions runs the same checks on every push, and also builds and starts the API's Docker image.
 
-## How it was built
+</details>
 
-In phases, each on its own branch, reviewed and tested on staging before release. The [development log](docs/DEVLOG.md) has the history, including what went wrong, and [CONTRIBUTING.md](CONTRIBUTING.md) the workflow.
+## Author
+
+Built by **Sarwar Jahin**, full-stack engineer. [GitHub profile](https://github.com/sarwar-jahin-port)
